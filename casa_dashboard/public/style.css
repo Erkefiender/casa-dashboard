@@ -167,7 +167,7 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none;display:block}
 .gmonths{grid-template-columns:repeat(6,minmax(0,1fr))}.cr{flex-basis:40px;grid-template-columns:112px minmax(0,1fr)}.cr>b{font-size:13px}.ms{gap:2px}.ch .ms b{font-size:0}.ch .ms b::first-letter{font-size:13px}
 #toast{width:calc(100vw - 24px);top:calc(env(safe-area-inset-top) + 10px)}#toast img{height:200px}
 #dock{background:rgba(40,58,86,.88);box-shadow:inset 0 0 0 1px rgba(255,255,255,.2),0 8px 24px rgba(10,20,40,.35)}
-.tile.heat{min-height:250px}.grid,.tiles{grid-auto-rows:auto!important;align-content:start!important}
+.tile.heat{min-height:290px}.grid,.tiles{grid-auto-rows:auto!important;align-content:start!important}
 .ph{align-items:flex-start}.ph>div:has(.pill~.pill) h1{flex:1 0 calc(100% - 40px)}.ph>div:has(.pill~.pill) .pill{flex:1;justify-content:center;padding-inline:8px}.ph>div:has(.pill~.pill){padding:12px 10px 10px 14px}.ph>div:has(.pill~.pill) .key{margin:0 6px 4px 0}
 .menu .tile{justify-content:flex-start}.menu .tile>div{flex:1}.menu .mute{display:block;overflow-wrap:anywhere}
 .two>.tasks{order:-1}.beds{grid-auto-rows:1fr}
