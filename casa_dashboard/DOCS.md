@@ -17,6 +17,10 @@ Werkt met Home Assistant OS op een 64-bits systeem. Kijk bij Instellingen > Syst
 
 Geef Homey en de Raspberry Pi in je router een vast IP-adres.
 
+## Op je telefoon
+
+Verbind je telefoon met de wifi thuis, open in Safari `http://homeassistant.local:8787` en typ de koppelsleutel. Daarna: Deel > Zet op beginscherm. Op een klein scherm verschijnt vanzelf de telefoonindeling. Dit werkt alleen in je thuisnetwerk. Zet poort 8787 niet open naar het internet.
+
 ## Zonder Home Assistant
 
 Zet `huis.json` in een map `huis`, kopieer `.env.example` naar `.env`, vul alles in en start met `docker compose up -d --build`, of met Node.js 22: `npm ci`, `npm run check`, `npm start`.

@@ -2,12 +2,12 @@
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
 const { House, Refused } = require('./lib/homey'), { Agenda } = require('./lib/agenda'), { Garden } = require('./lib/garden'), { DIR, loadHouse, loadPlan } = require('./lib/house');
 const PUB = path.join(__dirname, 'public');
-const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.txt': 'text/plain; charset=utf-8' };
+const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 const same = (a, b) => { const h = x => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
 
-const pairPage = msg => `<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casa"><title>Casa koppelen</title>
+const pairPage = msg => `<!doctype html><html lang="nl"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-title" content="Casa"><link rel="apple-touch-icon" href="/icon.png"><title>Casa koppelen</title>
 <style>body{margin:0;min-height:100vh;display:grid;place-items:center;background:#141826;color:#fff;font:18px -apple-system,system-ui,sans-serif}form{width:min(420px,86vw);display:grid;gap:16px}h1{font-size:28px;margin:0}p{margin:0;color:#c3c8d6}.e{color:#ff9c8f}input,button{font:inherit;padding:16px;border-radius:14px;border:1px solid #566;box-sizing:border-box;width:100%}input{background:#20263a;color:#fff}button{background:#1f8f8f;color:#fff;border:0;font-weight:600}</style>
-<form method="post" action="/koppel"><h1>Deze iPad koppelen</h1><p>Typ de koppelsleutel die je in Home Assistant hebt gekozen.</p>${msg ? `<p class="e" role="alert">${msg}</p>` : ''}<input name="k" aria-label="Koppelsleutel" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" required autofocus><button>Koppelen</button></form></html>`;
+<form method="post" action="/koppel"><h1>Dit toestel koppelen</h1><p>Typ de koppelsleutel die je in Home Assistant hebt gekozen.</p>${msg ? `<p class="e" role="alert">${msg}</p>` : ''}<input name="k" aria-label="Koppelsleutel" autocapitalize="off" autocorrect="off" spellcheck="false" autocomplete="off" required autofocus><button>Koppelen</button></form></html>`;
 
 function create({ house, pin, key }) {
   const session = crypto.createHmac('sha256', key).update('ipad').digest('hex'), clients = new Set();
@@ -29,9 +29,10 @@ function create({ house, pin, key }) {
       res.setHeader('X-Content-Type-Options', 'nosniff'); res.setHeader('X-Frame-Options', 'DENY'); res.setHeader('Referrer-Policy', 'no-referrer');
       // Homey zelf meldt hier dat er wordt aangebeld (via een flow)
       if (p === '/hook/bel' && req.method === 'POST') { if (!tryKey(req.headers['x-key'])) return send(res, 401, {}); cast('bell', { t: Date.now() }); return send(res, 200, { ok: true }); }
+      if (p === '/icon.png' && req.method === 'GET') { res.writeHead(200, { 'Content-Type': 'image/png', 'Cache-Control': 'max-age=86400' }); return fs.createReadStream(path.join(PUB, 'icon.png')).pipe(res); } // iOS haalt het icoon zonder koppeling op
       if (p === '/koppel') { const k = (req.method === 'POST' ? new URLSearchParams(await text(req)).get('k') : url.searchParams.get('k'))?.trim(); if (!k) return page(res, 401, ''); return tryKey(k) ? paired(res) : page(res, 401, Date.now() < keyUntil ? 'Te veel pogingen, wacht een minuut' : 'Die sleutel klopt niet. Let op hoofdletters.'); }
       const cookie = /(?:^|; )casa=([0-9a-f]+)/.exec(req.headers.cookie || '')?.[1];
-      if (!cookie || !same(cookie, session)) return p === '/' && req.method === 'GET' ? page(res, 401, '') : send(res, 401, { error: 'Deze iPad is niet meer gekoppeld' });
+      if (!cookie || !same(cookie, session)) return p === '/' && req.method === 'GET' ? page(res, 401, '') : send(res, 401, { error: 'Dit toestel is niet meer gekoppeld' });
 
       if (req.method === 'POST') {
         if (!/^application\/json/.test(req.headers['content-type'] || '')) return send(res, 415, {});

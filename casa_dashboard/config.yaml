@@ -1,6 +1,6 @@
 name: Casa dashboard
-description: Wanddashboard voor de iPad met Homey als basis
-version: "0.7.1"
+description: Dashboard voor iPad en telefoon met Homey als basis
+version: "0.8.0"
 slug: casa_dashboard
 arch:
   - aarch64

@@ -162,17 +162,27 @@ function kids(a, b) { const A = [...a.childNodes], B = [...b.childNodes];
   A.slice(B.length).forEach(n => n.remove()); }
 const put = (sel, html, fresh) => { const e = $(sel); if (fresh) { e.innerHTML = html; return; } const t = document.createElement('template'); t.innerHTML = html; if (e.namespaceURI) kids(e, t.content); };
 const DOCK = [['', 'home', 'Thuis'], ['lampen', 'bulb', 'Lampen'], ['gordijnen', 'blind', 'Gordijnen'], ['verwarming', 'heat', 'Warmte'], ['muziek', 'music', 'Muziek'], ['energie', 'bolt', 'Energie'], ['autos', 'car', "Auto's"], ['veilig', 'cam', 'Veiligheid'], ['robot', 'vac', H.vac.name], ...(GP ? [['moestuin', 'sprout', 'Moestuin']] : [])];
+const phone = () => innerWidth <= 600;
+// Telefoon: vijf knoppen onderaan, de rest onder Meer
+const MAIN = ['', 'lampen', 'muziek', 'veilig'];
+const dock = () => phone() ? [...DOCK.filter(d => MAIN.includes(d[0])), ['meer', 'menu', 'Meer']] : DOCK;
+const inMore = v => phone() && v && !MAIN.includes(v);
+pops.meer = () => { const B = Object.values(H.blinds), open = B.filter(b => b.pos > 0).length, T = GP && GP.tasks.find(t => !gDone(t[0]));
+  const sub = { gordijnen: open ? open + ' van ' + B.length + ' open' : 'Alles dicht', verwarming: nl(H.heating.now) + '°, ingesteld op ' + nl(H.heating.set, 0) + '°', energie: watt(H.energy.now) + ' van het net', autos: Object.values(H.cars).map(c => c.name + ' ' + (c.bat ?? '–') + '%').join(', '), robot: H.vac.state + ', ' + H.vac.bat + '%', moestuin: T ? T[2] + ': ' + T[3] : 'Alles is klaar', agenda: soon()[0] ? soon()[0].day + ': ' + soon()[0].title : 'Niets vandaag en morgen' };
+  return head('menu', 'Meer') + `<div class="menu">${[...DOCK.filter(d => !MAIN.includes(d[0])), ...(H.agenda.length || H.agendaNote ? [['agenda', 'cal', 'Agenda']] : [])].map(([v, i, t]) => `<button class="tile" data-a="pop" data-v="${v}">${ic(i)}<div><h3>${t}</h3><span class="mute">${sub[v]}</span></div></button>`).join('')}</div>`; };
 let last = {};
 function render() {
+  if (phone()) ui.idle = false;
   document.body.classList.toggle('n', isNight());
   put('#app', ui.room ? room(ui.room) : home(), last.room !== ui.room);
-  put('#dock', DOCK.map(([v, i, t]) => `<button aria-current="${(ui.pop || '') === v && !(v === '' && ui.room)}" data-a="${v ? 'pop' : 'home'}" data-v="${v}">${ic(i)}${t}</button>`).join(''));
+  put('#dock', dock().map(([v, i, t]) => `<button aria-current="${((ui.pop || '') === v || v === 'meer' && !!inMore(ui.pop)) && !(v === '' && ui.room)}" data-a="${v ? 'pop' : 'home'}" data-v="${v}">${ic(i)}${t}</button>`).join(''));
   put('#pop', ui.pop ? `<div class="sheet" role="dialog" aria-label="${ui.pop}">${pops[ui.pop]()}</div>` : '', last.pop !== ui.pop);
   const alarmBar = LIVE && H.alerts.length ? `<div class="row" style="padding:10px;color:var(--red);font-size:20px">${ic('smoke')}<b>${H.alerts.join('. ')}</b></div>` : LIVE && !H.online ? `<div class="row" style="padding:6px 10px">${ic('close')}<b>Geen verbinding met Homey, ik blijf proberen</b></div>` : '';
   const count = ui.count ? `<div class="row sp" role="alert" style="padding:8px 8px 8px 14px"><div class="row"><span class="cnt num">${ui.count}</span><b>Alarm gaat aan</b></div><button class="pill dark" style="min-height:60px;padding:0 28px" data-a="cancel">Annuleren</button></div>` : '';
   put('#toast', count + (alarmBar || (count ? '' : ui.toast) || ''));
   put('#idle', ui.idle ? `<div class="t">${time()}</div><p>${day()}</p><p>${nl(H.heating.out)}° buiten, ${alarmText[H.alarm].toLowerCase()}</p>${H.notices.slice(0, 3).map(n => `<p class="in ${n.urgent ? 'urgent' : ''}">${ic(n.icon)}${n.text}</p>`).join('')}` : '');
   if (last.room !== ui.room && ui.room) { const t = $('#tabs'), c = t.querySelector('[aria-current=true]'); t.scrollLeft = c.offsetLeft - t.offsetLeft - t.clientWidth / 2 + c.clientWidth / 2; }
+  if (phone() && (last.room !== ui.room || last.pop !== ui.pop)) { $('#pop').scrollTop = 0; if (last.room !== ui.room) $('#app').scrollTop = 0; }
   last = { room: ui.room, pop: ui.pop }; drawChart();
 }
 let tt; const toast = (html, ms = 3000) => { ui.toast = html; clearTimeout(tt); tt = setTimeout(() => { ui.toast = null; render(); }, ms); };
@@ -200,7 +210,7 @@ const act = {
   gcheck(id) { const done = !gDone(id); if (done) H.garden.done[id] = Date.now(); else delete H.garden.done[id]; gSend({ do: 'check', id, done }); },
   gdel(id) { H.garden.own = H.garden.own.filter(o => o.id !== id); gSend({ do: 'remove', id }); },
   cancel() { stopCount(); say('shieldoff', 'Alarm blijft uit'); }, dismiss(id) { H.notices = H.notices.filter(n => n.id !== id); send({ type: 'dismiss', id }); },
-  home() { ui.pop = null; ui.room = null; ui.pin = null; }, room(v) { ui.room = v; ui.pop = null; }, pop(v) { ui.pop = v; ui.pin = null; }, close() { ui.pop = null; ui.pin = null; },
+  home() { ui.pop = null; ui.room = null; ui.pin = null; }, room(v) { ui.room = v; ui.pop = null; }, pop(v) { ui.pop = v; ui.pin = null; }, close() { ui.pop = inMore(ui.pop) && ui.pop !== 'meer' ? 'meer' : null; ui.pin = null; },
   night() { ui.night = !isNight(); }, idle() { ui.idle = true; },
   toggle(v) { const [s, id] = v.split('.'), d = H[s][id]; d.on = !d.on; if (d.on && d.dim === 0) d.dim = 50; send({ type: s === 'lights' ? 'light' : 'switch', id, on: d.on }); },
   color(v) { const [id, c] = v.split(','); H.lights[id].color = c; send({ type: 'light', id, color: c }); },
@@ -228,7 +238,7 @@ addEventListener('click', e => { if (ui.idle) return; const b = e.target.closest
 
 /* slepen */
 let drag = null, idleT;
-const wake = () => { clearTimeout(idleT); idleT = setTimeout(() => { ui.idle = true; ui.pop = null; ui.room = null; ui.pin = null; render(); }, 180000); };
+const wake = () => { clearTimeout(idleT); if (phone()) return; idleT = setTimeout(() => { ui.idle = true; ui.pop = null; ui.room = null; ui.pin = null; render(); }, 180000); };
 const sld = (el, e) => { const r = el.getBoundingClientRect(); slide(el.dataset.s, (e.clientX - r.left) / r.width * 100); };
 const dl = (el, e) => { const r = el.getBoundingClientRect(), k = r.width / 400; let a = Math.atan2(e.clientY - r.top - 200 * k, e.clientX - r.left - 200 * k) * 180 / Math.PI; if (a < 90) a += 360; if (a > 360) a -= 0; setTemp(T0 + (clamp(a, A0, A1) - A0) / (A1 - A0) * (T1 - T0)); };
 addEventListener('pointerdown', e => { wake(); if (ui.idle) { return; } const s = e.target.closest('[data-s]'), d = e.target.closest('[data-dial]');
@@ -240,7 +250,7 @@ addEventListener('keydown', e => { wake(); if (ui.idle) { ui.idle = false; rende
   const d = { ArrowRight: 1, ArrowUp: 1, ArrowLeft: -1, ArrowDown: -1 }[e.key], s = e.target.closest?.('[role=slider]'); if (!d || !s) return; e.preventDefault(); if (s.dataset.s) { slide(s.dataset.s, +s.getAttribute('aria-valuenow') + d * 5); commit(s.dataset.s); } else { setTemp(H.heating.set + d); commit('heat'); } render(); });
 addEventListener('submit', e => { if (e.target.id !== 'gadd') return; e.preventDefault(); const i = $('#gtext'), text = i.value.trim(), month = gMonth(); if (!text) return; const put = () => { i.value = ''; i.blur(); render(); };
   if (LIVE) send({ type: 'garden', do: 'add', month, text }).then(ok => { if (ok) { hold = 0; put(); } }); else { H.garden.own.push({ id: 'e-' + Date.now(), month, text: clean(text) }); put(); } });
-addEventListener('resize', drawChart);
+addEventListener('resize', render);
 setInterval(() => { if (drag) return; const s = H.sonos; if (s.playing) { s.pos++; if (!LIVE && s.pos >= H.tracks[s.track].len) act.track(1); } if (s.playing || now().getSeconds() === 0) render(); }, 1000);
 wake(); render();
 document.addEventListener('error', e => { if (e.target.closest?.('.cover')) e.target.style.opacity = 0; }, true);
