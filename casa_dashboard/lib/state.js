@@ -22,7 +22,7 @@ const ALARM = { disarmed: 'uit', partially_armed: 'avond', armed: 'weg' };
 const VAC = { cleaning: 'Bezig', spot_cleaning: 'Bezig', stopped: 'Gestopt', docked: 'In dock', charging: 'Laadt op' };
 
 // val(id, cap) geeft de laatste waarde, has(id, cap) of het apparaat die functie kent, ok(id) of het bereikbaar is
-function build(cfg, { val, has, ok, online, weather, power, camStamp, agenda = [], agendaNote = '', favorites = [], notices = [], garden = { done: {}, own: [] } }) {
+function build(cfg, { val, has, ok, online, weather, power, camStamp, agenda = [], agendaNote = '', favorites = [], notices = [], wifi = [], garden = { done: {}, own: [] } }) {
   const at = id => cap => val(id, cap);
   const lights = map(cfg.lights, l => { const v = at(l.id); return { name: l.name, room: l.room, icon: l.icon, on: !!v('onoff'), dim: has(l.id, 'dim') ? pct(v('dim')) ?? 0 : null,
     color: has(l.id, 'light_hue') && has(l.id, 'light_saturation') ? (v('light_mode') === 'temperature' || v('light_hue') == null ? '#ffc86b' : hsToHex(v('light_hue'), v('light_saturation') ?? 1)) : null, gone: !ok(l.id) }; });
@@ -49,7 +49,7 @@ function build(cfg, { val, has, ok, online, weather, power, camStamp, agenda = [
       parts: [['Hoofdborstel', vc('dreame_main_brush_left')], ['Zijborstel', vc('dreame_side_brush_left')], ['Filter', vc('dreame_filter_left')]].filter(p => p[1] != null) },
     energy: { now: e('measure_power') ?? 0, imp: e('meter_power.imported_today') ?? 0, exp: e('meter_power.exported_today') ?? 0, gas: e('meter_gas.today') ?? 0, phases: [1, 2, 3].map(i => Math.round(e('measure_power.phase' + i) ?? 0)) },
     cams: cfg.cams.map(c => ({ id: c.id, name: c.name, room: c.room, private: !!c.private, bat: val(c.device, 'measure_battery'), src: `/cam/${c.id}?t=${camStamp}` })),
-    weather, power, agenda, agendaNote, favorites, notices, garden
+    weather, power, agenda, agendaNote, favorites, notices, wifi, garden
   };
 }
 

@@ -147,6 +147,9 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none;display:block}
 .cal{flex:1;min-height:0;overflow:auto;scrollbar-width:none;display:flex;flex-direction:column}.cr{display:grid;grid-template-columns:150px 66px 104px minmax(0,1fr);align-items:center;gap:8px;flex:1 0 32px;border-top:1px solid var(--track);font-size:14px}.cr.ch{border:0;flex:0 0 30px;color:var(--mute)}.cr>b{font-weight:600;font-size:15px}.ch>b{font-size:14px}.ms{display:grid;grid-template-columns:repeat(12,1fr);gap:3px;height:100%;align-items:center}.ch .ms{text-align:center}.cur{color:var(--ink);text-decoration:underline;text-underline-offset:4px}.mc{height:calc(100% - 8px);border-radius:6px;background:var(--btn);display:flex;flex-direction:column;overflow:hidden}.mc i{flex:1}i.z{background:#e0ad3e}i.p{background:#4f9a62}i.o{background:#cf6f45}.cal p{font-size:14px;padding-top:12px}
 @media(max-width:900px){.plot{display:block}.plot>*{margin-bottom:14px}.gmonths{grid-template-columns:repeat(6,1fr)}.task>button:first-child{grid-template-columns:30px minmax(0,1fr)}.when{grid-column:2;grid-row:1}.task b{grid-column:2}.cr{grid-template-columns:110px minmax(0,1fr)}.cr>span,.ch>b:nth-child(n+2){display:none}.cal,.tl{overflow:visible}}
 
+/* wifi */
+.decos{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:14px;align-content:start}.deco{display:flex;flex-direction:column;gap:10px}.cnt2{font-size:34px;font-weight:600;line-height:1}.warn{color:var(--red)}.names{display:flex;flex-wrap:wrap;gap:6px}.names span{background:var(--btn);border-radius:14px;padding:5px 11px;font-size:14px;overflow-wrap:anywhere}.names .none{background:none;padding:0}
+#dock button{min-width:clamp(74px,7.4vw,88px)}
 /* telefoon */
 @media(max-width:600px){
 #app{padding:calc(env(safe-area-inset-top) + 12px) 14px calc(env(safe-area-inset-bottom) + 96px);scrollbar-width:none}#pop{padding-inline:14px}
@@ -173,4 +176,5 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none;display:block}
 .two>.tasks{order:-1}.beds{grid-auto-rows:1fr}
 .tile.heat .dial{width:min(82%,330px);right:-13%;bottom:-20%}.ph .pill{white-space:nowrap;font-size:14px}.ph>div:has(.pill~.pill) .pill{order:1}.ph>div:has(.pill~.pill) .key{order:2;margin:6px 10px 2px 2px}.ph>div>.mute:not(.key){flex-basis:100%}.ph>div:has(>.mute:not(.key)){padding-block:9px}
 .ph>div:has(.key) .pill{flex:1 0 28%!important}
+.decos{grid-template-columns:minmax(0,1fr)}
 }

@@ -2,7 +2,7 @@
 // Verbinding met Homey: waarden ophalen, wijzigingen volgen en opdrachten uitvoeren.
 const { EventEmitter } = require('node:events');
 const HomeyAPI = require('homey-api/lib/HomeyAPI/HomeyAPI');
-const S = require('./state'), { explain } = require('./agenda'), { Notices } = require('./notices');
+const S = require('./state'), { explain } = require('./agenda'), { Notices } = require('./notices'), { wifi, isDeco } = require('./wifi');
 
 class Refused extends Error {}
 const need = (ok, msg = 'Ongeldige opdracht') => { if (!ok) throw new Refused(msg); };
@@ -28,7 +28,8 @@ class House extends EventEmitter {
     this.batteries = () => [...this.ids].filter(i => !skip.has(i)).map(i => [names.get(i) || this.devices.get(i)?.name || '', this.val(i, 'measure_battery')]);
   }
   val(id, cap) { return this.values.get(id)?.[cap] ?? null; }
-  state() { return S.build(this.cfg, { val: (i, c) => this.val(i, c), has: (i, c) => !!this.devices.get(i)?.capabilitiesObj?.[c], ok: i => this.devices.has(i) && this.devices.get(i).available !== false, online: this.online, weather: this.weather, power: this.power, camStamp: this.camStamp, agenda: this.days, agendaNote: this.agendaNote, garden: this.garden?.data, notices: this.online ? this.notices.update({ val: (i, c) => this.val(i, c), batteries: this.batteries() }) : [], favorites: this.favs.map(({ id, name, image }) => ({ id: String(id), name, image: /^https:\/\//.test(image || '') ? image : '' })) }); }
+  wifi() { return wifi([...this.devices.values()], (i, c) => this.val(i, c)); }
+  state() { const decos = this.wifi(); return S.build(this.cfg, { val: (i, c) => this.val(i, c), has: (i, c) => !!this.devices.get(i)?.capabilitiesObj?.[c], ok: i => this.devices.has(i) && this.devices.get(i).available !== false, online: this.online, weather: this.weather, power: this.power, camStamp: this.camStamp, agenda: this.days, agendaNote: this.agendaNote, garden: this.garden?.data, notices: this.online ? this.notices.update({ val: (i, c) => this.val(i, c), batteries: this.batteries(), wifi: decos }) : [], wifi: decos, favorites: this.favs.map(({ id, name, image }) => ({ id: String(id), name, image: /^https:\/\//.test(image || '') ? image : '' })) }); }
   changed() { if (this.pending) return; this.pending = setTimeout(() => { this.pending = null; this.emit('change'); }, 120); }
 
   async start() {
@@ -49,6 +50,7 @@ class House extends EventEmitter {
   }
   async refresh() {
     const all = await this.api.devices.getDevices({ $cache: false });
+    for (const d of Object.values(all)) if (isDeco(d)) this.ids.add(d.id);
     for (const id of this.ids) {
       const d = all[id]; if (!d) { this.devices.delete(id); continue; }
       this.devices.set(id, d);

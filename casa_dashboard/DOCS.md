@@ -59,6 +59,10 @@ De Homey-flow "Casa dashboard - Deurbel" zet de variabele "Casa deurbel" 15 seco
 
 Meldingen: was en vaatwasser klaar, diepvriesdeur (elke deur met `alert`) langer dan 2 minuten open, afval buitenzetten (vanaf 16 uur de dag ervoor) en batterijen van 15% of minder. De drempels staan in `lib/notices.js`.
 
+## Wifi (TP-Link Deco)
+
+Voeg je Deco's in Homey toe met de app "TP-Link Deco". Het dashboard herkent ze vanzelf en toont dan het tabblad Wifi, met per punt het signaal en de verbonden toestellen. Valt een punt langer dan 5 minuten weg, dan verschijnt een melding. Het dashboard leest alleen.
+
 ## Veiligheid
 
 - Zet poort 8787 niet open naar het internet. Het verkeer in huis is niet versleuteld, dus gebruik geen gastnetwerk.

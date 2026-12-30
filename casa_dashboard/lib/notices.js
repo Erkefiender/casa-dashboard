@@ -6,10 +6,10 @@ const nothing = s => typeof s !== 'string' || !s.trim() || /^(geen|none|niets|nu
 const wasteName = s => s.trim().replace(/\s+(wordt|worden)\s+(vandaag|morgen)\s+opgehaald\.?$/i, '');
 
 class Notices {
-  constructor(cfg) { this.cfg = cfg; this.run = {}; this.finished = {}; this.openSince = {}; this.seen = new Map(); this.waste = {}; }
+  constructor(cfg) { this.cfg = cfg; this.run = {}; this.finished = {}; this.openSince = {}; this.downSince = {}; this.seen = new Map(); this.waste = {}; }
   dismiss(id, now = Date.now()) { this.seen.set(id, now); }
   // val(id, cap) geeft de laatste stand, batteries is [[naam, procent]]
-  update({ val, batteries }, now = Date.now()) {
+  update({ val, batteries, wifi = [] }, now = Date.now()) {
     const out = [], c = this.cfg, clock = new Date(now), h = clock.getHours();
     for (const [k, a] of Object.entries(c.appliances)) { // klaar = minstens 2 min gedraaid en daarna lang genoeg stil
       const w = val(a.id, 'measure_power'), r = this.run[k] ||= {}; if (w == null) continue;
@@ -19,6 +19,7 @@ class Notices {
       const f = this.finished[k]; if (f && now - f < 12 * 60 * MIN) out.push({ id: `${k}-${f}`, icon: a.icon, text: a.name + ' is klaar' });
     }
     for (const [k, d] of Object.entries(c.doors)) if (d.alert) { if (val(d.id, 'alarm_contact') === true) { this.openSince[k] ??= now; if (now - this.openSince[k] >= 2 * MIN) out.unshift({ id: k, icon: d.icon || 'dooropen', text: d.name + ' staat open', urgent: true }); } else delete this.openSince[k]; }
+    for (const w of wifi) if (w.up) delete this.downSince[w.id]; else { const t = this.downSince[w.id] ??= now; if (now - t >= 5 * MIN) out.push({ id: `wifi-${w.id}-${t}`, icon: 'wifi', text: 'Wifi valt weg: ' + w.name }); }
     if (h >= 16 && !nothing(this.waste.tomorrow)) out.push({ id: 'afval-m-' + day(clock), icon: 'trash', text: 'Morgen buiten: ' + wasteName(this.waste.tomorrow) });
     if (h < 9 && !nothing(this.waste.today)) out.push({ id: 'afval-v-' + day(clock), icon: 'trash', text: 'Vandaag opgehaald: ' + wasteName(this.waste.today) });
     const low = batteries.filter(([, p]) => typeof p === 'number' && p <= 15).sort((a, b) => a[1] - b[1]);
