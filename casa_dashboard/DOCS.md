@@ -1,0 +1,71 @@
+# Casa dashboard
+
+Wanddashboard voor de iPad, met Homey als basis. Een klein servertje in huis praat met Homey; de iPad toont alleen de schermen.
+
+## Installeren op Home Assistant (Raspberry Pi)
+
+Werkt met Home Assistant OS op een 64-bits systeem. Kijk bij Instellingen > Systeem > Reparaties > menu > Systeeminformatie: bij installatietype hoort "Home Assistant OS" te staan en bij architectuur "aarch64". Maak eerst een back-up.
+
+1. Maak een Homey-sleutel: my.homey.app > Instellingen > API-sleutels. Geef rechten om apparaten te bekijken en te bedienen, flows volledig (nodig om Sonos-favorieten te starten), en variabelen (logica), inzichten, locatie (voor het weer) en systeem te bekijken. Je ziet de sleutel maar een keer.
+2. Installeer in Home Assistant bij Instellingen > Apps de app "Samba share", kies een gebruikersnaam en wachtwoord en start hem.
+3. Open op je computer de netwerkmap: Mac: Finder, Cmd+K, `smb://homeassistant.local`. Windows: `\\homeassistant.local` in de Verkenner.
+4. Zet in de map `share` een map `casa-dashboard` met daarin `huis.json` en, als je die gebruikt, `moestuinplan.json`. Voorbeelden staan in de map `voorbeeld`.
+5. Ga naar Instellingen > Apps > App store > menu rechtsboven > Repositories en voeg het adres van dit GitHub-project toe. Installeer daarna Casa dashboard. Dat duurt enkele minuten.
+6. Vul bij Configuratie alles in en sla op. Start de app.
+7. Bekijk het tabblad Logboek. Daar staat eerst een controle van je apparaten, flows, gordijnen, weer en camera's. Die leest alleen.
+8. Open op de iPad in Safari `http://homeassistant.local:8787` en typ je koppelsleutel. Daarna: Deel > Zet op beginscherm. Vraagt het icoon opnieuw om de sleutel, typ hem dan daar nog een keer.
+
+Geef Homey en de Raspberry Pi in je router een vast IP-adres.
+
+## Zonder Home Assistant
+
+Zet `huis.json` in een map `huis`, kopieer `.env.example` naar `.env`, vul alles in en start met `docker compose up -d --build`, of met Node.js 22: `npm ci`, `npm run check`, `npm start`.
+
+## Huisgegevens
+
+Dit programma bevat geen gegevens over een echt huis. Alles daarover staat in `share/casa-dashboard` op je eigen toestel:
+
+- `huis.json`: kamers, apparaten en flows. Alleen wat daarin staat, kan de iPad bedienen. In teksten zoals `"AQI {measure_aqi}"` vult het dashboard de waarde uit Homey in. `private: true` houdt een camera weg van de pagina Veiligheid, `alert: true` geeft een melding als die deur open blijft staan. De deurbelcamera heeft altijd `id` "bel".
+- `moestuinplan.json`: de planning. Zonder dit bestand verdwijnt het tabblad Moestuin.
+- `moestuin-vinkjes.json`: maakt het dashboard zelf, met je vinkjes en eigen taken.
+
+Na een wijziging herstart je de app. Andere apps met toegang tot `share` kunnen deze bestanden lezen; er staan geen sleutels of codes in.
+
+## Eerste test in huis
+
+- Gordijnen: klopt de tekening met de echte stand? Zo niet, zet bij dat gordijn `zeroIsOpen` op `true` in `huis.json` en herstart de app.
+- Zet een lamp aan met een gewone schakelaar: het scherm hoort binnen enkele seconden te volgen.
+- Alarm: test inschakelen en uitschakelen met de code terwijl iedereen thuis is.
+
+## Muziek kiezen
+
+De pagina Muziek toont je Sonos-favorieten, ook Spotify-lijsten. Een lijst toevoegen: open hem in de Sonos-app en kies "Toevoegen aan Sonos-favorieten". Het dashboard ververst de lijst elke 5 minuten. Starten vraagt een Homey-sleutel met het volledige recht op flows.
+
+## Agenda uit iCloud
+
+1. Meld je op account.apple.com aan met het Apple-account van de iPad. Kies Inloggen en beveiliging > App-specifieke wachtwoorden en maak er een met de naam "Casa". Hiervoor moet tweefactorauthenticatie aanstaan.
+2. Vul in Home Assistant bij Configuratie het iCloud-adres van de iPad en dat app-wachtwoord in (zet zo nodig "Toon ongebruikte optionele opties" aan). Sla op en herstart de app.
+3. In het logboek staan de gevonden agenda's. Wil je er een niet zien, zet de naam dan bij "Agenda's verbergen".
+
+De afspraken worden alleen gelezen en elke 5 minuten vernieuwd.
+
+## Deurbel en meldingen
+
+De Homey-flow "Casa dashboard - Deurbel" zet de variabele "Casa deurbel" 15 seconden aan. Het dashboard volgt die variabele en toont dan het laatste beeld van de voordeur. Verwijder of hernoem ze niet.
+
+Meldingen: was en vaatwasser klaar, diepvriesdeur (elke deur met `alert`) langer dan 2 minuten open, afval buitenzetten (vanaf 16 uur de dag ervoor) en batterijen van 15% of minder. De drempels staan in `lib/notices.js`.
+
+## Veiligheid
+
+- Zet poort 8787 niet open naar het internet. Het verkeer in huis is niet versleuteld, dus gebruik geen gastnetwerk.
+- De Homey-sleutel en alarmcode staan alleen op de server. Beheerders van Home Assistant kunnen ze inzien en ze zitten in de back-ups.
+- Alleen apparaten en flows uit `huis.json` zijn bedienbaar. Auto's openen kan bewust niet.
+- Na 5 foute alarmcodes is uitschakelen 5 minuten geblokkeerd. Je Ring-app en toetsenpaneel blijven werken.
+
+## Bijwerken
+
+Home Assistant meldt een nieuwe versie zelf. Laat "Auto update" uit en klik op Update als het jou past. Je huisgegevens en vinkjes blijven staan.
+
+## Bestanden
+
+`voorbeeld/` verzonnen huis, `lib/` Homey-koppeling, `server.js` server, `public/` schermen, `test/` tests (`npm test`).

@@ -1,0 +1,9 @@
+node_modules/
+.env
+*.zip
+huis/
+data/
+**/huis.json
+**/moestuinplan.json
+**/moestuin-vinkjes.json
+!casa_dashboard/voorbeeld/*.json

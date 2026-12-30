@@ -1,0 +1,57 @@
+{
+  "rooms": [
+    {"id":"woonkamer","name":"Woonkamer","img":"woonkamer","span":7,"temp":["00000000-0000-4000-8000-000000000001","measure_temperature"]},
+    {"id":"keuken","name":"Keuken","img":"keuken","span":5},
+    {"id":"slaapkamer","name":"Slaapkamer","img":"slaapkamer","span":4},
+    {"id":"kind","name":"Kinderkamer","img":"kind1","span":4},
+    {"id":"badkamer","name":"Badkamer","img":"badkamer","span":4},
+    {"id":"garage","name":"Garage","img":"garage","span":4},
+    {"id":"entree","name":"Entree","img":"voordeur","night":"voordeur-nacht","span":4},
+    {"id":"tuin","name":"Tuin","img":"tuin","night":"tuin-nacht","span":4,"temp":["00000000-0000-4000-8000-000000000001","measure_temperature.outside"],"tempList":false,"notes":[{"icon":"vac","name":"Maaier","text":"Geen verbinding"}]}
+  ],
+  "lights": {
+    "hang": {"id":"00000000-0000-4000-8000-000000000002","name":"Hanglamp","room":"woonkamer"},
+    "boom": {"id":"00000000-0000-4000-8000-000000000003","name":"Kerstboom","room":"woonkamer","icon":"tree"},
+    "rek": {"id":"00000000-0000-4000-8000-000000000004","name":"Lamp rek","room":"badkamer"},
+    "strip": {"id":"00000000-0000-4000-8000-000000000005","name":"Ledstrip","room":"kind"},
+    "spotsTuin": {"id":"00000000-0000-4000-8000-000000000006","name":"Tuinspots","room":"tuin"}
+  },
+  "blinds": {
+    "straat": {"id":"00000000-0000-4000-8000-000000000007","name":"Straatkant","room":"woonkamer","zeroIsOpen":false},
+    "slaap": {"id":"00000000-0000-4000-8000-000000000008","name":"Gordijnen","room":"slaapkamer","zeroIsOpen":false}
+  },
+  "doors": {
+    "voordeur": {"id":"00000000-0000-4000-8000-000000000009","name":"Voordeur","room":"entree"},
+    "garagedeur": {"id":"00000000-0000-4000-8000-000000000010","name":"Garagedeur","room":"garage"},
+    "diepvries": {"id":"00000000-0000-4000-8000-000000000011","name":"Diepvriesdeur","room":"garage","icon":"snow","alert":true}
+  },
+  "switches": {
+    "tv": {"id":"00000000-0000-4000-8000-000000000012","name":"Tv","room":"woonkamer","icon":"tv"},
+    "lucht": {"id":"00000000-0000-4000-8000-000000000013","name":"Luchtreiniger","room":"slaapkamer","icon":"fan","sub":"AQI {measure_aqi}"},
+    "verwB": {"id":"00000000-0000-4000-8000-000000000014","name":"Verwarming","room":"badkamer","icon":"heat","sub":"Stopt na 45 min"}
+  },
+  "appliances": {
+    "was": {"id":"00000000-0000-4000-8000-000000000015","name":"Wasmachine","room":"garage","icon":"wash"},
+    "vaatwas": {"id":"00000000-0000-4000-8000-000000000016","name":"Vaatwasser","room":"keuken","icon":"dish","quietMin":15}
+  },
+  "cams": [
+    {"id":"bel","device":"00000000-0000-4000-8000-000000000017","name":"Voordeur","room":"entree"},
+    {"id":"garage","device":"00000000-0000-4000-8000-000000000018","name":"Garage","room":"garage"},
+    {"id":"kind","device":"00000000-0000-4000-8000-000000000019","name":"Kinderkamer","room":"kind","private":true}
+  ],
+  "cars": {
+    "auto1": {"id":"00000000-0000-4000-8000-000000000020","name":"Auto 1","range":"measure_vehicleRange","limit":"target_polestarChargeLimit","climate":"onoff.climate","odo":"measure_vehicleOdometer","where":["measure_polestarAtHome","Thuis","Niet thuis"],"note":"Onderhoud over {measure_vehicleDaysTillService} dagen","shape":"laag"},
+    "auto2": {"id":"00000000-0000-4000-8000-000000000021","name":"Auto 2","range":"measure_range","limit":"charge_target_slow","climate":"climate_control","odo":"measure_odo","where":"{location}","note":"Vertrek gepland: {departure_time}","shape":"hoog"}
+  },
+  "doorbell": "00000000-0000-4000-8000-000000000022",
+  "heating": "00000000-0000-4000-8000-000000000001",
+  "sonos": "00000000-0000-4000-8000-000000000023",
+  "vacuum": "00000000-0000-4000-8000-000000000024",
+  "vacuumName": "Robot",
+  "wallbox": "00000000-0000-4000-8000-000000000025",
+  "energy": "00000000-0000-4000-8000-000000000026",
+  "smoke": "00000000-0000-4000-8000-000000000027",
+  "alarm": "00000000-0000-4000-8000-000000000028",
+  "alarmFlows": {"uit":"00000000-0000-4000-8000-000000000029","avond":"00000000-0000-4000-8000-000000000030","weg":"00000000-0000-4000-8000-000000000031"},
+  "flows": {"opstaan":"00000000-0000-4000-8000-000000000032","slapen":"00000000-0000-4000-8000-000000000033","bad":"00000000-0000-4000-8000-000000000034"}
+}

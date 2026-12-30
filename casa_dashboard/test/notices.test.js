@@ -1,0 +1,12 @@
+'use strict';
+process.env.TZ = 'Europe/Brussels';
+const test = require('node:test'), assert = require('node:assert/strict'), cfg = require('../voorbeeld/huis.json'), { Notices } = require('../lib/notices');
+const M = 60000, t0 = +new Date(2026, 11, 30, 12, 0), was = cfg.appliances.was.id, vriezer = cfg.doors.diepvries.id;
+const rig = () => { const n = new Notices(cfg), v = {}, b = []; return { n, v, b, at: m => n.update({ val: (i, c) => v[i + c] ?? null, batteries: b }, t0 + m * M).map(x => x.text) }; };
+test('was klaar na echte beurt, met pauzes, eenmalig sluiten', () => { const r = rig(), w = x => r.v[was + 'measure_power'] = x;
+  w(.8); assert.deepEqual(r.at(0), []); w(300); r.at(1); r.at(4); w(2); r.at(5); w(400); r.at(8); w(1); r.at(10); assert.deepEqual(r.at(14), []); assert.deepEqual(r.at(15.1), ['Wasmachine is klaar']);
+  const id = r.n.update({ val: () => null, batteries: [] }, t0 + 16 * M); assert.equal(id.length, 0); r.n.dismiss('was-' + (t0 + 15.1 * M)); assert.deepEqual(r.at(16), []); w(500); r.at(20); r.at(23); w(0); r.at(24); assert.deepEqual(r.at(30), ['Wasmachine is klaar']); });
+test('korte piek is geen beurt', () => { const r = rig(); r.v[was + 'measure_power'] = 50; r.at(0); r.v[was + 'measure_power'] = 0; r.at(1); assert.deepEqual(r.at(20), []); });
+test('diepvries pas na 2 minuten, niet te sluiten', () => { const r = rig(); r.v[vriezer + 'alarm_contact'] = true; assert.deepEqual(r.at(0), []); assert.deepEqual(r.at(2), ['Diepvriesdeur staat open']); r.n.dismiss('diepvries'); assert.equal(r.at(3).length, 1); r.v[vriezer + 'alarm_contact'] = false; assert.deepEqual(r.at(4), []); });
+test('afval vanaf 16 uur en tot 9 uur', () => { const r = rig(); r.n.waste = { today: 'Geen', tomorrow: 'Papier' }; assert.deepEqual(r.at(0), []); assert.deepEqual(r.at(241), ['Morgen buiten: Papier']); r.n.waste = { today: 'Papier', tomorrow: null }; assert.deepEqual(r.at(19 * 60), ['Vandaag opgehaald: Papier']); assert.deepEqual(r.at(22 * 60), []); });
+test('batterijen', () => { const r = rig(); r.b.push(['Voordeur', 12], ['X', 80], ['Y', null]); assert.deepEqual(r.at(0), ['Batterij 12%: Voordeur']); r.b.push(['Z', 5]); assert.deepEqual(r.at(1), ['Batterij bijna leeg: Z, Voordeur']); });

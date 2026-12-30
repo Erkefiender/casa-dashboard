@@ -1,0 +1,24 @@
+configuration:
+  homey_address:
+    name: Adres van Homey
+    description: Het adres van je Homey in je thuisnetwerk
+  homey_token:
+    name: Homey API-sleutel
+    description: Maak deze in de Homey-webapp bij Instellingen, API-sleutels
+  alarm_pin:
+    name: Alarmcode
+    description: 4 cijfers, om het alarm op de iPad uit te schakelen
+  access_key:
+    name: Koppelsleutel
+    description: Zelf te kiezen, minstens 16 letters en cijfers, om de iPad eenmalig te koppelen
+  icloud_user:
+    name: iCloud-adres van de iPad
+    description: Optioneel, voor de agenda. Het Apple-account dat op de iPad is aangemeld
+  icloud_password:
+    name: iCloud app-wachtwoord
+    description: Maak dit op account.apple.com bij App-specifieke wachtwoorden. Gebruik nooit het gewone wachtwoord
+  agenda_hide:
+    name: Agenda's verbergen
+    description: Optioneel, namen gescheiden door komma's
+network:
+  8787/tcp: Dashboard voor de iPad
