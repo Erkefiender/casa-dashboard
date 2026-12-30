@@ -1,0 +1,77 @@
+name: Bouwen
+# Bouwt de app vooraf, zodat Home Assistant alleen hoeft te downloaden.
+# claude/** geeft een testversie, uitgave/** en main geven het versienummer uit config.yaml (eenmalig).
+on:
+  push:
+    branches: [main, 'uitgave/**', 'claude/**']
+permissions:
+  contents: read
+concurrency:
+  group: bouwen-${{ github.ref }}
+env:
+  IMAGE: ghcr.io/erkefiender/casa-dashboard
+jobs:
+  versie:
+    runs-on: ubuntu-latest
+    permissions: { contents: read, packages: read }
+    outputs:
+      tag: ${{ steps.v.outputs.tag }}
+      versie: ${{ steps.v.outputs.versie }}
+      nodig: ${{ steps.v.outputs.nodig }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - id: v
+        run: |
+          versie=$(sed -n 's/^version: "\(.*\)"$/\1/p' casa_dashboard/config.yaml)
+          tag=$versie; nodig=ja
+          case "$GITHUB_REF_NAME" in
+            claude/*) tag=test ;;
+            *) if docker manifest inspect "$IMAGE:$tag" >/dev/null 2>&1; then nodig=nee; fi ;;
+          esac
+          printf 'versie=%s\ntag=%s\nnodig=%s\n' "$versie" "$tag" "$nodig" >> "$GITHUB_OUTPUT"
+  testen:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - run: npm ci && npm test
+        working-directory: casa_dashboard
+  bouw:
+    needs: [versie, testen]
+    if: needs.versie.outputs.nodig == 'ja'
+    strategy:
+      matrix:
+        include:
+          - { arch: aarch64, os: ubuntu-24.04-arm }
+          - { arch: amd64, os: ubuntu-latest }
+    runs-on: ${{ matrix.os }}
+    permissions: { contents: read, packages: write }
+    env:
+      TAG: ${{ needs.versie.outputs.tag }}
+      VERSIE: ${{ needs.versie.outputs.versie }}
+      ARCH: ${{ matrix.arch }}
+    steps:
+      - uses: actions/checkout@v4
+        with: { persist-credentials: false }
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - run: |
+          docker build -t "$IMAGE:$TAG-$ARCH" \
+            --label io.hass.type=app --label "io.hass.version=$VERSIE" --label "io.hass.arch=$ARCH" --label "io.hass.name=Casa dashboard" \
+            --label "org.opencontainers.image.source=https://github.com/$GITHUB_REPOSITORY" casa_dashboard
+          docker push "$IMAGE:$TAG-$ARCH"
+  samen:
+    needs: [versie, bouw]
+    runs-on: ubuntu-latest
+    permissions: { packages: write }
+    env:
+      TAG: ${{ needs.versie.outputs.tag }}
+    steps:
+      - run: echo "$TOKEN" | docker login ghcr.io -u "$GITHUB_ACTOR" --password-stdin
+        env: { TOKEN: '${{ secrets.GITHUB_TOKEN }}' }
+      - run: docker buildx imagetools create -t "$IMAGE:$TAG" "$IMAGE:$TAG-aarch64" "$IMAGE:$TAG-amd64"
