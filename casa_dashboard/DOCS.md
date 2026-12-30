@@ -59,6 +59,14 @@ De Homey-flow "Casa dashboard - Deurbel" zet de variabele "Casa deurbel" 15 seco
 
 Meldingen: was en vaatwasser klaar, diepvriesdeur (elke deur met `alert`) langer dan 2 minuten open, afval buitenzetten (vanaf 16 uur de dag ervoor) en batterijen van 15% of minder. De drempels staan in `lib/notices.js`.
 
+## Sfeerknoppen
+
+Zet de lampen, gordijnen en het volume zoals je ze wilt. Tik op het thuisscherm op Instellen (het potlood), kies Film, Eten of Kinderen naar bed, kies de kamers en eventueel een Sonos-favoriet, en tik op Bewaren. De knop zet daarna alles weer zo. De instellingen staan in `share/casa-dashboard/sferen.json` en blijven bij een update bewaard.
+
+## Weer
+
+De voorspelling komt van [Open-Meteo](https://open-meteo.com) (gratis, geen account). Het dashboard neemt de plaats uit Homey en stuurt die afgerond door, op ongeveer 10 km nauwkeurig. Er gaat verder niets over je huis mee.
+
 ## Wifi (TP-Link Deco)
 
 Voeg je Deco's in Homey toe met de app "TP-Link Deco". Het dashboard herkent ze vanzelf en toont dan het tabblad Wifi, met per punt het signaal en de verbonden toestellen. Valt een punt langer dan 5 minuten weg, dan verschijnt een melding. Het dashboard leest alleen.

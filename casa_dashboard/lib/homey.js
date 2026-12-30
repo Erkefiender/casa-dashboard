@@ -2,7 +2,7 @@
 // Verbinding met Homey: waarden ophalen, wijzigingen volgen en opdrachten uitvoeren.
 const { EventEmitter } = require('node:events');
 const HomeyAPI = require('homey-api/lib/HomeyAPI/HomeyAPI');
-const S = require('./state'), { explain } = require('./agenda'), { Notices } = require('./notices'), { wifi, isDeco } = require('./wifi');
+const S = require('./state'), { explain } = require('./agenda'), { Notices } = require('./notices'), { wifi, isDeco } = require('./wifi'), { IDS } = require('./scenes'), { meteo, place } = require('./meteo');
 
 class Refused extends Error {}
 const need = (ok, msg = 'Ongeldige opdracht') => { if (!ok) throw new Refused(msg); };
@@ -13,12 +13,12 @@ const powerLog = (api, dev) => { const uri = 'homey:device:' + dev, get = id => 
 
 const favCard = dev => `homey:device:${dev}:cloud_play_sonos_favorite`;
 class House extends EventEmitter {
-  constructor(cfg, { address, token, pollMs = 30000, retryMs = 10000, bellMs = 2000, agenda = null, garden = null }) {
-    super(); Object.assign(this, { cfg, address, token, pollMs, retryMs, bellMs, garden });
+  constructor(cfg, { address, token, pollMs = 30000, retryMs = 10000, bellMs = 2000, agenda = null, garden = null, scenes = null, meteoUrl }) {
+    super(); Object.assign(this, { cfg, address, token, pollMs, retryMs, bellMs, garden, scenes, meteoUrl });
     this.notices = new Notices(cfg);
     this.agenda = agenda; this.days = []; this.favs = []; this.agendaNote = agenda ? 'Agenda wordt geladen' : '';
     this.devices = new Map(); this.values = new Map(); this.watched = new Map();
-    this.online = false; this.weather = { now: '', hours: [] }; this.power = { start: 0, v: [] }; this.camStamp = Date.now(); this.timers = [];
+    this.online = false; this.weather = { now: '', icon: 'cloud', hours: [], days: [] }; this.power = { start: 0, v: [] }; this.camStamp = Date.now(); this.timers = [];
     this.ids = new Set(JSON.stringify(cfg).match(/[0-9a-f]{8}-[0-9a-f-]{27}/g));
     for (const f of [...Object.values(cfg.flows), ...Object.values(cfg.alarmFlows)]) this.ids.delete(f);
     this.ids.delete(cfg.doorbell);
@@ -29,7 +29,7 @@ class House extends EventEmitter {
   }
   val(id, cap) { return this.values.get(id)?.[cap] ?? null; }
   wifi() { return wifi([...this.devices.values()], (i, c) => this.val(i, c)); }
-  state() { const decos = this.wifi(); return S.build(this.cfg, { val: (i, c) => this.val(i, c), has: (i, c) => !!this.devices.get(i)?.capabilitiesObj?.[c], ok: i => this.devices.has(i) && this.devices.get(i).available !== false, online: this.online, weather: this.weather, power: this.power, camStamp: this.camStamp, agenda: this.days, agendaNote: this.agendaNote, garden: this.garden?.data, notices: this.online ? this.notices.update({ val: (i, c) => this.val(i, c), batteries: this.batteries(), wifi: decos }) : [], wifi: decos, favorites: this.favs.map(({ id, name, image }) => ({ id: String(id), name, image: /^https:\/\//.test(image || '') ? image : '' })) }); }
+  state() { const decos = this.wifi(); return S.build(this.cfg, { val: (i, c) => this.val(i, c), has: (i, c) => !!this.devices.get(i)?.capabilitiesObj?.[c], ok: i => this.devices.has(i) && this.devices.get(i).available !== false, online: this.online, weather: this.weather, power: this.power, camStamp: this.camStamp, agenda: this.days, agendaNote: this.agendaNote, garden: this.garden?.data, scenes: this.scenes?.list() || [], notices: this.online ? this.notices.update({ val: (i, c) => this.val(i, c), batteries: this.batteries(), wifi: decos }) : [], wifi: decos, favorites: this.favs.map(({ id, name, image }) => ({ id: String(id), name, image: /^https:\/\//.test(image || '') ? image : '' })) }); }
   changed() { if (this.pending) return; this.pending = setTimeout(() => { this.pending = null; this.emit('change'); }, 120); }
 
   async start() {
@@ -81,11 +81,19 @@ class House extends EventEmitter {
     catch (e) { if (!this.agendaWarned) console.error('Agenda:', explain(e)); this.agendaWarned = true; this.agendaNote = 'Agenda is niet bereikbaar'; }
     this.agendaBusy = false; this.changed();
   }
+  // Lukt het even niet, dan blijft de vorige voorspelling staan.
+  async loadMeteo() {
+    if (this.meteoBusy || Date.now() - (this.meteoAt || 0) < 14 * 60000) return; this.meteoBusy = true;
+    try { this.where ||= await place(this.api); this.weather = await meteo(...this.where, this.meteoUrl); this.meteoAt = Date.now(); this.meteoWarned = false; this.changed(); }
+    catch (e) { if (!this.meteoWarned) { this.meteoWarned = true; console.warn('Weer niet opgehaald:', e.message.split('\n')[0]); } const h = this.weather.hours.filter(x => x[2] > Date.now()); this.weather = { ...this.weather, hours: h }; }
+    this.meteoBusy = false;
+  }
   async slow() {
     if (!this.online) return;
     const id = this.cfg.energy;
     const [w, h, p] = await Promise.allSettled([this.api.weather.getWeather(), this.api.weather.getWeatherHourly(), powerLog(this.api, id)]);
-    if (w.value || h.value) this.weather = S.weather(w.value, h.value);
+    if ((w.value || h.value) && !this.meteoAt) this.weather = S.weather(w.value, h.value);
+    this.loadMeteo();
     const rows = p.value?.values || p.value?.entries;
     await this.loadFavorites().catch(e => { if (!this.favWarned) { this.favWarned = true; console.warn('Sonos-favorieten niet opgehaald:', e.message.split('\n')[0]); } });
     await this.loadWaste().catch(e => { if (!this.wasteWarned) { this.wasteWarned = true; console.warn('Afvalkalender niet opgehaald:', e.message.split('\n')[0]); } });
@@ -100,6 +108,30 @@ class House extends EventEmitter {
     if (c.color !== undefined) { need(/^#[0-9a-f]{6}$/i.test(c.color) && has('light_hue')); const { h, s } = S.hexToHs(c.color); if (has('light_mode')) await this.set(id, 'light_mode', 'color'); await this.set(id, 'light_hue', h); await this.set(id, 'light_saturation', s); return; }
     if (c.dim !== undefined) { num(c.dim, 0, 100); need(has('dim')); if (c.dim === 0) return this.set(id, 'onoff', false); if (!this.val(id, 'onoff')) await this.set(id, 'onoff', true); return this.set(id, 'dim', c.dim / 100); }
     need(typeof c.on === 'boolean'); return this.set(id, 'onoff', c.on);
+  }
+  async favorite(id) {
+    const { cfg } = this, f = this.favs.find(x => String(x.id) === id); need(f, 'Deze favoriet bestaat niet meer');
+    try {await this.api.flow.runFlowCardAction({ id: favCard(cfg.sonos), args: { favorite: f } }); } catch (e) { need(e.statusCode !== 401 && e.statusCode !== 403 && !/scope/i.test(e.message), 'De Homey-sleutel mist het recht "Flows" (volledig)'); throw e; }
+  }
+  async scene(c) {
+    const { cfg, scenes } = this; need(scenes && typeof c.id === 'string' && IDS.has(c.id)); const ok = i => this.devices.has(i) && this.devices.get(i).available !== false;
+    if (c.do === 'clear') return scenes.clear(c.id);
+    if (c.do === 'save') {
+      need(Array.isArray(c.rooms) && c.rooms.length > 0 && c.rooms.length <= 30 && c.rooms.every(r => cfg.rooms.some(x => x.id === r)), 'Kies minstens één kamer'); need(typeof c.blinds === 'boolean' && typeof c.music === 'string');
+      const f = this.favs.find(x => String(x.id) === c.music); need(f || c.music === 'geen' || c.music === 'stop', 'Deze favoriet bestaat niet meer');
+      return scenes.capture(cfg, { id: c.id, rooms: [...new Set(c.rooms)], blinds: c.blinds, music: f ? { do: 'speel', id: c.music, name: f.name } : { do: c.music } }, { val: (i, k) => this.val(i, k), ok });
+    }
+    need(c.do === 'run'); const s = scenes.data[c.id]; need(s, 'Stel deze sfeer eerst in');
+    // per lamp na elkaar, lampen samen; wat intussen verwijderd of onbereikbaar is slaan we over
+    const jobs = Object.entries(s.lights).map(([k, l]) => { const d = own(cfg.lights, k); if (!d || !ok(d.id)) return null; return (async () => {
+      if (!l.on) return this.val(d.id, 'onoff') ? this.set(d.id, 'onoff', false) : null; if (!this.val(d.id, 'onoff')) await this.set(d.id, 'onoff', true);
+      if (l.light_mode) await this.set(d.id, 'light_mode', l.light_mode);
+      if (l.light_mode === 'temperature') { if (l.light_temperature != null) await this.set(d.id, 'light_temperature', l.light_temperature); } else for (const x of ['light_hue', 'light_saturation']) if (l[x] != null) await this.set(d.id, x, l[x]);
+      if (l.dim != null) await this.set(d.id, 'dim', l.dim); })(); });
+    jobs.push(...Object.entries(s.blinds).map(([k, v]) => { const b = own(cfg.blinds, k); return b && ok(b.id) ? this.set(b.id, 'windowcoverings_set', v) : null; }));
+    if (s.music.do === 'stop') jobs.push(this.set(cfg.sonos, 'speaker_playing', false));
+    if (s.music.do === 'speel') jobs.push((async () => { if (s.volume != null) await this.set(cfg.sonos, 'volume_set', s.volume); await this.favorite(s.music.id); })());
+    const r = await Promise.allSettled(jobs.filter(Boolean)), bad = r.filter(x => x.status === 'rejected'); if (bad.length) { console.error('Sfeer ' + c.id + ':', bad.map(b => b.reason.message.split('\n')[0]).join('; ')); need(false, bad.length + ' van ' + r.length + ' toestellen reageerde niet'); }
   }
   // Alleen deze opdrachten bestaan; al de rest wordt geweigerd.
   async command(c) {
@@ -119,8 +151,8 @@ class House extends EventEmitter {
       case 'heat': { num(c.set, 15, 25); need(Number.isInteger(c.set)); await this.set(cfg.heating, 'target_temperature', c.set); break; }
       case 'sonos': { if (c.vol !== undefined) await this.set(cfg.sonos, 'volume_set', num(c.vol, 0, 100) / 100); else if (c.skip === 1 || c.skip === -1) await this.set(cfg.sonos, c.skip === 1 ? 'speaker_next' : 'speaker_prev', true); else { need(typeof c.playing === 'boolean'); await this.set(cfg.sonos, 'speaker_playing', c.playing); } break; }
       case 'dismiss': { need(typeof c.id === 'string' && c.id.length < 500); need(this.notices.update({ val: (i, k) => this.val(i, k), batteries: this.batteries() }).some(n => n.id === c.id && !n.urgent)); this.notices.dismiss(c.id); this.changed(); return; }
-      case 'favorite': { need(typeof c.id === 'string'); const f = this.favs.find(x => String(x.id) === c.id); need(f, 'Deze favoriet bestaat niet meer');
-        try { await this.api.flow.runFlowCardAction({ id: favCard(cfg.sonos), args: { favorite: f } }); } catch (e) { need(e.statusCode !== 401 && e.statusCode !== 403 && !/scope/i.test(e.message), 'De Homey-sleutel mist het recht "Flows" (volledig)'); throw e; } break; }
+      case 'scene': { await this.scene(c); break; }
+      case 'favorite': { need(typeof c.id === 'string'); await this.favorite(c.id); break; }
       case 'car': { const k = own(cfg.cars, c.id); need(k); if (c.lock === true) await this.set(k.id, 'locked', true); else { need(typeof c.climate === 'boolean'); await this.set(k.id, k.climate, c.climate); } break; }
       case 'vac': { const v = { start: 'cleaning', stop: 'stopped', dock: 'docked' }, s = own(v, c.do); need(s); await this.set(cfg.vacuum, 'vacuumcleaner_state', s); break; }
       case 'flow': { const f = own(cfg.flows, c.id); need(f); await this.flow(f); break; }

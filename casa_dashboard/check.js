@@ -9,7 +9,7 @@ const HomeyAPI = require('homey-api/lib/HomeyAPI/HomeyAPI'), cfg = require('./li
   for (const g of ['lights', 'blinds', 'doors', 'switches', 'appliances', 'cars']) for (const d of Object.values(cfg[g])) { const x = devices[d.id]; if (!x || x.available === false) line(false, `${g}: ${d.name} ${x ? 'is niet bereikbaar' : 'bestaat niet meer'}`); }
   for (const b of Object.values(cfg.blinds)) { const v = devices[b.id]?.capabilitiesObj?.windowcoverings_set?.value; console.log(`      gordijn ${b.name}: op het scherm ${S.blindToPos(v, b.zeroIsOpen)}% open, klopt dat?`); }
   await step('Flows', async () => { const f = await api.flow.getFlows(), m = [...Object.values(cfg.flows), ...Object.values(cfg.alarmFlows)].filter(i => !f[i]); if (m.length) throw new Error(m.length + ' flows ontbreken'); return 'alle knoppen gevonden'; });
-  await step('Weer', async () => { const w = S.weather(await api.weather.getWeather(), await api.weather.getWeatherHourly()); if (!w.hours.length) throw new Error('uurweer niet herkend'); return w.now + ', ' + w.hours.length + ' uren'; });
+  await step('Weer', async () => { const { meteo, place } = require('./lib/meteo'), w = await meteo(...await place(api)); return w.now + ', ' + w.days.length + ' dagen'; });
   await step('Energiegrafiek', async () => { const r = await powerLog(api, cfg.energy); return (r.values || r.entries).length + ' metingen'; });
   await step("Camera's", async () => { const n = cfg.cams.filter(c => devices[c.device]?.images?.length).length; if (n < cfg.cams.length) throw new Error(`${n} van ${cfg.cams.length} met beeld`); return n + ' met beeld'; });
   const decos = require('./lib/wifi').wifi(Object.values(devices), (i, c) => devices[i]?.capabilitiesObj?.[c]?.value ?? null);

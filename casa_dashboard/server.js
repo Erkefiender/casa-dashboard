@@ -1,6 +1,6 @@
 'use strict';
 const http = require('node:http'), fs = require('node:fs'), path = require('node:path'), crypto = require('node:crypto');
-const { House, Refused } = require('./lib/homey'), { Agenda } = require('./lib/agenda'), { Garden } = require('./lib/garden'), { DIR, loadHouse, loadPlan } = require('./lib/house');
+const { House, Refused } = require('./lib/homey'), { Agenda } = require('./lib/agenda'), { Garden } = require('./lib/garden'), { Scenes } = require('./lib/scenes'), { DIR, loadHouse, loadPlan } = require('./lib/house');
 const PUB = path.join(__dirname, 'public');
 const TYPES = { '.html': 'text/html; charset=utf-8', '.css': 'text/css', '.js': 'text/javascript; charset=utf-8', '.jpg': 'image/jpeg', '.png': 'image/png', '.txt': 'text/plain; charset=utf-8' };
 const same = (a, b) => { const h = x => crypto.createHash('sha256').update(String(x)).digest(); return crypto.timingSafeEqual(h(a), h(b)); };
@@ -66,7 +66,7 @@ if (require.main === module) {
   if (!/^[A-Za-z0-9]{16,}$/.test(ACCESS_KEY || '')) bad.push('ACCESS_KEY (minstens 16 letters of cijfers)');
   if (bad.length) { console.error('Vul deze instellingen in .env in:\n- ' + bad.join('\n- ')); process.exit(1); }
   let cfg; try { cfg = loadHouse(); } catch (e) { console.error(e.message); process.exit(1); }
-  const plan = loadPlan(), house = new House(cfg, { address: HOMEY_ADDRESS, token: HOMEY_TOKEN, garden: plan && new Garden(DIR, plan), agenda: ICLOUD_USER && ICLOUD_PASSWORD ? new Agenda({ user: ICLOUD_USER, password: ICLOUD_PASSWORD, hide: AGENDA_HIDE }) : null });
+  const plan = loadPlan(), house = new House(cfg, { address: HOMEY_ADDRESS, token: HOMEY_TOKEN, garden: plan && new Garden(DIR, plan), scenes: new Scenes(DIR), agenda: ICLOUD_USER && ICLOUD_PASSWORD ? new Agenda({ user: ICLOUD_USER, password: ICLOUD_PASSWORD, hide: AGENDA_HIDE }) : null });
   create({ house, pin: ALARM_PIN, key: ACCESS_KEY }).listen(PORT, () => console.log('Dashboard draait op poort ' + PORT));
   house.start();
 }

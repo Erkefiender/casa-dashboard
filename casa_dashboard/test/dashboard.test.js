@@ -5,7 +5,7 @@ const KEY = 'abcdefghij0123456789'; let house, app, base, cookie;
 const listen = s => new Promise(r => s.listen(0, '127.0.0.1', () => r('http://127.0.0.1:' + s.address().port)));
 const post = (p, b, h = {}) => fetch(base + p, { method: 'POST', headers: { 'Content-Type': 'application/json', cookie, ...h }, body: JSON.stringify(b) });
 const cmd = async b => (await post('/api/command', b)).status;
-test.before(async () => { house = new House(cfg, { address: await listen(fake.server), token: 'tok', bellMs: 50 }); await house.start(); await new Promise(r => setTimeout(r, 300)); app = create({ house, pin: '4821', key: KEY }); base = await listen(app); });
+test.before(async () => { house = new House(cfg, { address: await listen(fake.server), token: 'tok', bellMs: 50, meteoUrl: 'http://127.0.0.1:9/' }); await house.start(); await new Promise(r => setTimeout(r, 300)); app = create({ house, pin: '4821', key: KEY }); base = await listen(app); });
 test.after(() => { house.stop(); app.closeAllConnections(); app.close(); fake.server.closeAllConnections(); fake.server.close(); setTimeout(() => process.exit(), 200).unref(); });
 
 test('niets zonder koppeling', async () => { cookie = ''; for (const p of ['/', '/data.js', '/garden.js', '/api/events', '/cam/bel']) assert.equal((await fetch(base + p)).status, 401); assert.equal(await cmd({ type: 'lights', on: false }), 401); assert.equal((await fetch(base + '/koppel?k=fout')).status, 401); });

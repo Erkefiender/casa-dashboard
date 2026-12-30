@@ -25,7 +25,7 @@ module.exports = (cfg = example) => {
   const server = http.createServer((q, r) => { let s = ''; q.on('data', d => s += d); q.on('end', () => {
     const p = decodeURIComponent(q.url.split('?')[0]), json = (b, c = 200) => { r.writeHead(c, { 'Content-Type': 'application/json', 'X-Homey-ID': 'fake', 'X-Homey-Version': '13.7.0' }); r.end(JSON.stringify(b)); };
     if (p === '/api/manager/system/ping') return json('pong');
-    if (q.headers.authorization !== 'Bearer tok') return json({ error: 'unauthorized' }, 401);
+    if (p !== '/meteo' && q.headers.authorization !== 'Bearer tok') return json({ error: 'unauthorized' }, 401);
     if (p === '/api/manager/devices/device') return json(devices);
     let m = /^\/api\/manager\/devices\/device\/([^/]+)\/capability\/(.+)$/.exec(p);
     if (m && q.method === 'PUT') { const { value } = JSON.parse(s), d = devices[m[1]]; if (!d?.capabilitiesObj[m[2]]) return json({ error: 'missing_capability' }, 404); d.capabilitiesObj[m[2]] = cap(value); log.push([d.name, m[2], value]); return json({}); }
@@ -37,6 +37,10 @@ module.exports = (cfg = example) => {
     if (/^\/api\/manager\/flowtoken\/flowtoken\/.*\/value$/.test(p)) return json(/tomorrow/.test(p) ? 'Papier' : 'geen');
     if (p === '/api/manager/flow/flow') return json(flows);
     if (p.startsWith('/api/manager/insights/log/')) return json({ values: Array.from({ length: 288 }, (_, i) => ({ t: new Date(Math.floor(Date.now() / 300000) * 300000 - (287 - i) * 300000).toISOString(), v: 300 + (i === 100 ? 4000 : i % 40) })) });
+    if (p === '/api/manager/geolocation/option/location') return json({ value: { latitude: 51.23456, longitude: 3.45678 } });
+    if (p === '/meteo') { const t0 = Math.floor(Date.now() / 3600000) * 3600, u = new URL(q.url, 'http://x').searchParams, day = t0 - (t0 + 3600) % 86400; log.push(['meteo', u.get('latitude'), u.get('longitude')]);
+      return json({ utc_offset_seconds: 3600, current: { weather_code: 3, is_day: 1 }, hourly: { time: [...Array(48).keys()].map(i => t0 + i * 3600), temperature_2m: [...Array(48).keys()].map(i => 9.4 - i % 9), weather_code: [...Array(48).keys()].map(i => [3, 61, 80, 2, 0][i % 5]), is_day: Array(48).fill(0), precipitation_probability: [...Array(48).keys()].map(i => i % 5 * 20) },
+        daily: { time: [...Array(7).keys()].map(i => day + i * 86400), weather_code: [61, 3, 0, 71, 2, 95, 45], temperature_2m_max: [9.6, 8, 6, 2, 5, 9, 7], temperature_2m_min: [4, 3, -2, -4, 0, 3, 2], precipitation_sum: [3.2, 0, 0, 4, 0, 8, 0], precipitation_probability_max: [85, 10, 0, 70, 5, 90, 8] } }); }
     if (p === '/api/manager/weather/weather') return json({ state: 'Clouds', temperature: 9 });
     if (p === '/api/manager/weather/forecast/hourly') return json(Array.from({ length: 8 }, (_, i) => ({ time: new Date(Date.now() + (i + 1) * 3600000).toISOString(), temperature: 9 - i, state: 'Rain' })));
     if (p === '/api/image/img1') { r.writeHead(200, { 'Content-Type': 'image/jpeg' }); return r.end(require('node:fs').readFileSync(__dirname + '/../public/img/tuin.jpg')); }
