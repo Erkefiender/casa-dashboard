@@ -136,7 +136,7 @@ const pops = {
     <div class="box list" style="flex:1"><h2>Deuren en ramen</h2>${Object.values(H.doors).map(d => row(d.icon || (d.open ? 'dooropen' : 'door'), d.name, d.gone ? 'Onbekend' : d.open ? '<span style="color:var(--red)">Open</span>' : 'Dicht')).join('')}</div></div><div class="cams sc">${H.cams.filter(c => !c.private).map(c => camTile(c)).join('')}</div></div>`,
   muziek: () => head('music', 'Muziek') + `<div class="music">${media('player')}<section class="box favs"><h2>Kies wat je wilt horen</h2>${H.favorites.length ? `<div class="covers">${H.favorites.map(f => `<button data-a="fav" data-v="${f.id}" aria-pressed="${ui.fav === f.id}"><span class="cover">${ic('music')}${f.image ? `<img alt="" loading="lazy" src="${f.image}">` : ''}</span><b>${f.name}</b></button>`).join('')}</div>` : '<p class="mute">Nog geen favorieten gevonden. Voeg een Spotify-lijst toe aan je favorieten in de Sonos-app.</p>'}</section></div>`,
   weer: () => { const w = H.weather, D = w.days || [], lo = Math.min(...D.map(d => d.min)), hi = Math.max(...D.map(d => d.max)), sp = Math.max(1, hi - lo);
-    return head(w.icon || 'cloud', 'Weer', `<span class="mute" style="padding-right:12px">${nl(H.heating.out)}° buiten${w.now ? ', ' + w.now.toLowerCase() : ''}</span>`) + (D.length ? `<div class="wx sc"><section class="box"><h2>Komende 24 uur</h2><div class="hrs">${w.hours.map(([i, t, at, r]) => `<div><span class="mute num">${String(new Date(at).getHours()).padStart(2, '0')}:00</span>${ic(i)}<b class="num">${t}°</b><span class="rn num">${r >= 10 ? r + '%' : ''}</span></div>`).join('')}</div></section>
+    return head(w.icon || 'cloud', 'Weer', `<span class="mute" style="padding-right:12px">${nl(H.heating.out)}° buiten${w.now ? ', ' + w.now.toLowerCase() : ''}</span><button class="pill" data-a="winter" aria-pressed="${winter()}">${ic('snowy')}Winteranimatie</button>`) + (D.length ? `<div class="wx sc"><section class="box"><h2>Komende 24 uur</h2><div class="hrs">${w.hours.map(([i, t, at, r]) => `<div><span class="mute num">${String(new Date(at).getHours()).padStart(2, '0')}:00</span>${ic(i)}<b class="num">${t}°</b><span class="rn num">${r >= 10 ? r + '%' : ''}</span></div>`).join('')}</div></section>
     <section class="box days"><h2>Komende 7 dagen</h2>${D.map(d => `<div><b>${dayName(d.date, true)}</b>${ic(d.icon)}<span class="tx mute">${d.text}</span><span class="rn num">${d.rain >= 10 ? ic('drop') + d.rain + '%' : ''}</span><span class="num mute">${d.min}°</span><span class="rg"><i style="left:${(d.min - lo) / sp * 100}%;right:${(hi - d.max) / sp * 100}%"></i></span><b class="num">${d.max}°</b></div>`).join('')}<p class="mute" style="margin-top:12px;font-size:13px">Bron: Open-Meteo.com</p></section></div>` : '<div class="box"><p class="mute">De weersvoorspelling is nu niet beschikbaar. Ik probeer het straks opnieuw.</p></div>'); },
   sfeer: () => { const s = H.scenes.find(x => x.id === ui.sc) || H.scenes[0], e = edit(s), L = Object.values(H.lights).filter(l => e.rooms.includes(l.room)), B = Object.values(H.blinds).filter(b => e.rooms.includes(b.room)), on = L.filter(l => l.on).length;
     const sub = x => !x.set ? 'Nog niet ingesteld' : [x.on + ' van ' + x.lights + ' lampen aan', x.blinds && x.blinds + (x.blinds > 1 ? ' gordijnen' : ' gordijn'), x.music.do === 'speel' ? x.music.name : x.music.do === 'stop' ? 'muziek uit' : ''].filter(Boolean).join(', ');
@@ -187,6 +187,10 @@ const inMore = v => phone() && v && !MAIN.includes(v) && v !== 'weer' && v !== '
 pops.meer = () => { const B = Object.values(H.blinds), open = B.filter(b => b.pos > 0).length, T = GP && GP.tasks.find(t => !gDone(t[0]));
   const sub = { gordijnen: open ? open + ' van ' + B.length + ' open' : 'Alles dicht', verwarming: nl(H.heating.now) + '°, ingesteld op ' + nl(H.heating.set, 0) + '°', energie: watt(H.energy.now) + ' van het net', autos: Object.values(H.cars).map(c => c.name + ' ' + (c.bat ?? '–') + '%').join(', '), robot: H.vac.state + ', ' + H.vac.bat + '%', wifi: H.wifi?.some(w => !w.up) ? 'Een punt is niet verbonden' : (H.wifi || []).reduce((n, w) => n + (w.clients || 0), 0) + ' toestellen verbonden', moestuin: T ? T[2] + ': ' + T[3] : 'Alles is klaar', agenda: soon()[0] ? soon()[0].day + ': ' + soon()[0].title : 'Niets vandaag en morgen' };
   return head('menu', 'Meer') + `<div class="menu">${[...DOCK().filter(d => !MAIN.includes(d[0])), ...(H.agenda.length || H.agendaNote ? [['agenda', 'cal', 'Agenda']] : [])].map(([v, i, t]) => `<button class="tile" data-a="pop" data-v="${v}">${ic(i)}<div><h3>${t}</h3><span class="mute">${sub[v]}</span></div></button>`).join('')}</div>`; };
+// Winteranimatie: vanzelf van december tot en met februari en als het sneeuwt. Een andere keuze geldt alleen voor dit toestel.
+const winterAuto = () => [11, 0, 1].includes(now().getMonth()) || H.weather.icon === 'snowy';
+const winterPick = v => { try { if (v === undefined) return localStorage.getItem('winter'); if (v) localStorage.setItem('winter', v); else localStorage.removeItem('winter'); } catch {} return null; };
+const winter = () => { const p = winterPick(); return p ? p === 'aan' : winterAuto(); };
 let last = {};
 function render() {
   if (phone()) ui.idle = false;
@@ -200,7 +204,7 @@ function render() {
   put('#idle', ui.idle ? `<div class="t">${time()}</div><p>${day()}</p><p>${nl(H.heating.out)}° buiten, ${alarmText[H.alarm].toLowerCase()}</p>${H.notices.slice(0, 3).map(n => `<p class="in ${n.urgent ? 'urgent' : ''}">${ic(n.icon)}${n.text}</p>`).join('')}` : '');
   if (last.room !== ui.room && ui.room) { const t = $('#tabs'), c = t.querySelector('[aria-current=true]'); t.scrollLeft = c.offsetLeft - t.offsetLeft - t.clientWidth / 2 + c.clientWidth / 2; }
   if (phone() && (last.room !== ui.room || last.pop !== ui.pop)) { $('#pop').scrollTop = 0; if (last.room !== ui.room) $('#app').scrollTop = 0; }
-  last = { room: ui.room, pop: ui.pop }; drawChart();
+  last = { room: ui.room, pop: ui.pop }; drawChart(); WINTER.show(!winter() ? '' : ui.idle ? 'rust' : ui.room || ui.pop ? '' : 'thuis');
 }
 let tt; const toast = (html, ms = 3000) => { ui.toast = html; clearTimeout(tt); tt = setTimeout(() => { ui.toast = null; render(); }, ms); };
 const say = (i, t) => toast(`<div class="row" style="padding:6px 10px">${ic(i)}<b>${t}</b></div>`);
@@ -235,6 +239,7 @@ const act = {
   gdel(id) { H.garden.own = H.garden.own.filter(o => o.id !== id); gSend({ do: 'remove', id }); },
   cancel() { stopCount(); say('shieldoff', 'Alarm blijft uit'); }, dismiss(id) { H.notices = H.notices.filter(n => n.id !== id); send({ type: 'dismiss', id }); },
   home() { ui.pop = null; ui.room = null; ui.pin = null; }, room(v) { ui.room = v; ui.pop = null; }, pop(v) { ui.pop = v; ui.pin = null; }, close() { ui.pop = inMore(ui.pop) && ui.pop !== 'meer' ? 'meer' : null; ui.pin = null; },
+  winter() { const on = !winter(); winterPick(on === winterAuto() ? '' : on ? 'aan' : 'uit'); say('snowy', on ? 'Winteranimatie staat aan' : 'Winteranimatie staat uit'); },
   night() { ui.night = !isNight(); }, idle() { ui.idle = true; },
   toggle(v) { const [s, id] = v.split('.'), d = H[s][id]; d.on = !d.on; if (d.on && d.dim === 0) d.dim = 50; send({ type: s === 'lights' ? 'light' : 'switch', id, on: d.on }); },
   color(v) { const [id, c] = v.split(','); H.lights[id].color = c; send({ type: 'light', id, color: c }); },

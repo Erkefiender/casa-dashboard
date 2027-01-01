@@ -67,6 +67,10 @@ Zet de lampen, gordijnen en het volume zoals je ze wilt. Tik op het thuisscherm 
 
 De voorspelling komt van [Open-Meteo](https://open-meteo.com) (gratis, geen account). Het dashboard neemt de plaats uit Homey en stuurt die afgerond door, op ongeveer 10 km nauwkeurig. Er gaat verder niets over je huis mee.
 
+## Winteranimatie
+
+Van december tot en met februari, en op andere dagen als het sneeuwt, valt er sneeuw op het thuisscherm en het rustscherm. Een kindje maakt een sneeuwman en daarna komt een sneeuwruimer langs. Op de telefoon en op schermen waar de menubalk de volle breedte vult, zie je op het thuisscherm alleen de sneeuw. Aan- of uitzetten: tik op het weer en dan op Winteranimatie. Die keuze geldt per toestel. Staat op de iPad "Verminder beweging" aan, dan speelt de animatie niet.
+
 ## Wifi (TP-Link Deco)
 
 Voeg je Deco's in Homey toe met de app "TP-Link Deco". Het dashboard herkent ze vanzelf en toont dan het tabblad Wifi, met per punt het signaal en de verbonden toestellen. Valt een punt langer dan 5 minuten weg, dan verschijnt een melding. Het dashboard leest alleen.

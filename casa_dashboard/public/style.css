@@ -116,6 +116,8 @@ svg.i{width:22px;height:22px;fill:currentColor;flex:none;display:block}
 #idle{position:fixed;inset:0;z-index:60;background:rgba(8,11,20,.93);color:#fff;display:grid;place-content:center;justify-items:center;gap:16px;text-align:center;cursor:pointer;animation:in .8s}
 #idle .t{font-size:clamp(110px,25vw,350px);font-weight:200;line-height:.85;letter-spacing:-.05em;font-variant-numeric:tabular-nums}#idle p{font-size:22px;font-weight:500}
 
+#winter{display:none;position:fixed;inset:0;width:100%;height:100%;z-index:10;pointer-events:none}#winter.thuis,#winter.rust{display:block}#winter.rust{z-index:61}
+
 @media(max-height:790px) and (min-width:901px){.agenda .ev{grid-template-columns:56px 58px minmax(0,1fr)}#app{padding-top:12px}.now b{font-size:26px}.hours svg{margin:2px auto}.side{gap:10px;padding:16px 20px}.clock{font-size:72px}.agenda .ev:nth-child(3){display:none}.acts button{min-height:58px}}
 @media(max-width:900px){
 .home,.two,.cars{grid-template-columns:minmax(0,1fr);height:auto}#app,#pop{height:100%;overflow:auto}.sheet,.panel{height:auto;min-height:100%}
