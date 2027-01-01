@@ -1,0 +1,20 @@
+'use strict';
+process.env.TZ = 'Europe/Brussels';
+const test = require('node:test'), assert = require('node:assert/strict'), fs = require('node:fs'), os = require('node:os'), path = require('node:path'), { Health } = require('../lib/health');
+const M = 60000, t0 = +new Date(2027, 0, 2, 9, 0), it = (key, level = 'fout', text = 'Niet bereikbaar', kind = 'Apparaat') => ({ key, name: key, kind, level, text }), D = (...items) => ({ at: 1, items }), auto = { auto: true };
+test('normaal blijft verborgen tot er iets anders is', () => { const h = new Health(null, t0), show = x => h.view(D(x)).items[0].normal; h.done(D(it('a', 'let', 'Al 4 dagen niets van gehoord')), {}, t0); assert.equal(h.mark('a', true), true); assert.equal(h.mark('zzz', true), false); assert.equal(h.mark('__proto__', true), false); assert.equal(show(it('a', 'let', 'Al 5 dagen niets van gehoord')), true); assert.equal(show(it('a')), undefined); h.mark('a', false); assert.equal(show(it('a', 'let', 'Al 4 dagen niets van gehoord')), undefined); });
+test('een keer per dag vanaf 10 uur', () => { const h = new Health(null, t0); assert.equal(h.due(t0 + 30 * M), false); assert.equal(h.due(t0 + 61 * M), true); h.done(D(it('a')), auto, t0 + 61 * M); assert.equal(h.notice(), null); assert.equal(h.due(t0 + 90 * M), false); assert.equal(h.due(t0 + 24 * 60 * M + 61 * M), true); });
+test('alleen wat nieuw is en na 10 minuten nog stuk', () => { const h = new Health(null, t0), d2 = t0 + 25 * 60 * M; h.done(D(it('a')), auto, t0 + 61 * M);
+  h.done(D(it('a'), it('b'), it('w', 'fout', 'Niet verbonden', 'Wifi')), auto, d2); assert.equal(h.notice(), null); assert.equal(h.due(d2 + 5 * M), false); assert.equal(h.due(d2 + 10 * M), true);
+  h.done(D(it('a'), it('b')), auto, d2 + 10 * M); assert.equal(h.notice().text, 'Nieuwe storing: b'); assert.equal(h.due(d2 + 30 * M), false);
+  const id = h.notice().id; assert.equal(h.dismiss('diag-1'), false); assert.equal(h.dismiss(id), true); assert.equal(h.notice(), null);
+  const d3 = d2 + 24 * 60 * M; h.done(D(it('a'), it('b'), it('c')), auto, d3); h.done(D(it('a'), it('b')), auto, d3 + 10 * M); assert.equal(h.notice(), null); });
+test('melding verdwijnt als het toestel terug is', () => { const h = new Health(null, t0), k = 'Apparaat:x', dev = a => [{ id: 'x', name: 'X', available: a }]; h.done(D(), auto, t0); h.track(dev(true), new Set(), t0); h.track(dev(false), new Set(), t0 + M); h.done(D(it(k)), auto, t0 + 2 * M); h.done(D(it(k)), auto, t0 + 12 * M); assert.ok(h.notice()); h.track(dev(true), new Set(), t0 + 13 * M); assert.equal(h.notice(), null); });
+test('geschiedenis telt echte uitval', () => { const h = new Health(null, t0), devs = off => ['a', 'b', 'c', 'd', 'e', 'f', 'tv'].map(id => ({ id, name: id, available: !off.includes(id) })), skip = new Set(['tv']); let t = t0; const go = (...off) => h.track(devs(off), skip, t += M / 2);
+  go('b'); go('b'); go('b'); go('b'); assert.deepEqual(h.history(t).list, []); // al weg bij de start
+  go(); go('a'); go(); assert.deepEqual(h.history(t).list, []); // te kort
+  for (let i = 0; i < 2; i++) { go('a', 'tv'); go('a', 'tv'); go('a', 'tv'); go('a', 'tv'); go(); } go('c'); go('c'); go('c'); go();
+  assert.deepEqual(h.history(t).list.map(x => [x.name, x.n]), [['a', 2], ['c', 1]]);
+  for (let i = 0; i < 4; i++) go('a', 'b', 'c', 'd', 'e', 'f'); assert.equal(h.history(t).list[0].n, 2); // Homey herstart
+  assert.deepEqual(h.history(t + 31 * 24 * 60 * M).list, []); });
+test('blijft bewaard, ook na een kapot bestand', () => { const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'dg-')), h = new Health(dir, t0); h.done(D(it('a')), {}, t0); h.mark('a', true); const g = new Health(dir); assert.equal(g.view(g.data.last).items[0].normal, true); fs.writeFileSync(path.join(dir, 'diagnose.json'), '{"normal":1}'); const e = console.error; console.error = () => {}; const k = new Health(dir); console.error = e; assert.equal(k.data.last, null); assert.ok(fs.existsSync(path.join(dir, 'diagnose.json.kapot'))); fs.rmSync(dir, { recursive: true }); });

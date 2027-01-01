@@ -79,6 +79,12 @@ Voeg je Deco's in Homey toe met de app "TP-Link Deco". Het dashboard herkent ze 
 
 Het tabblad Diagnose kijkt met een tik alle apparaten, flows, Homey-apps, koppelingen en wifipunten na en toont wat niet werkt, wat aandacht vraagt en wat in orde is. Elke lamp op het dashboard krijgt daarbij de stand die ze al heeft, om te zien of ze de opdracht aanneemt. Flows worden niet gestart, en alarm, sloten, gordijnen, verwarming en auto's niet bediend. Een lamp kan een opdracht aannemen zonder echt te reageren; dat ziet de diagnose niet. Om ook de Homey-apps na te kijken heeft de sleutel het recht nodig om apps te bekijken.
 
+- **Dit is normaal:** verbergt een melding. Ze komt terug als er met hetzelfde toestel iets anders aan de hand is.
+- **Elke dag vanaf 10 uur** kijkt het dashboard zelf na, zonder lampentest. Een nieuwe storing wordt na 10 minuten nog eens nagekeken en dan pas gemeld.
+- **Weggevallen:** telt 30 dagen lang hoe vaak een toestel minstens een minuut onbereikbaar was. Dat telt alleen zolang het dashboard draait.
+
+Dit staat in `diagnose.json`, naast `huis.json`.
+
 ## Veiligheid
 
 - Zet poort 8787 niet open naar het internet. Het verkeer in huis is niet versleuteld, dus gebruik geen gastnetwerk.

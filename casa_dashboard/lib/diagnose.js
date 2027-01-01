@@ -40,16 +40,15 @@ function checkWifi(w) {
   return s.length ? { level: 'ok', text, signal: s.every(x => x[1] === 'Sterk') ? 'Sterk' : 'Goed' } : { level: 'let', text: 'Geeft geen signaal door', signal: 'Onbekend' };
 }
 
-async function diagnose(api, cfg, { links = [], wifi = () => [], progress = () => {}, now = Date.now(), waitMs = 10000, slowMs = 4000 } = {}) {
-  const items = [], add = (kind, name, r) => items.push({ kind, name: String(name || 'Zonder naam').slice(0, 80), ...r });
+async function diagnose(api, cfg, { links = [], wifi = () => [], progress = () => {}, now = Date.now(), waitMs = 10000, slowMs = 4000, lampTest = true } = {}) {
+  const items = [], add = (kind, name, r, id = name) => items.push({ key: kind + ':' + id, kind, name: String(name || 'Zonder naam').slice(0, 80), ...r });
   const t0 = Date.now(), devices = await limit(api.devices.getDevices({ $cache: false }), 30000), took = Date.now() - t0;
   add('Koppeling', 'Homey', took > slowMs ? { level: 'let', text: 'Antwoordt traag (' + Math.round(took / 1000) + ' s)' } : { level: 'ok', text: '' });
   const lamps = Object.values(cfg.lights).map(l => l.id), tv = new Set(Object.values(cfg.switches).filter(s => s.icon === 'tv').map(s => s.id)), res = new Map(), test = new Map();
   for (const d of Object.values(devices)) res.set(d.id, checkDevice(d, { now, tv }));
 
-  const todo = lamps.filter(i => devices[i] && devices[i].available !== false && typeof devices[i].capabilitiesObj?.onoff?.value === 'boolean'), total = todo.length; let done = 0, tested = 0; progress(0, total);
+  const todo = !lampTest ? [] : lamps.filter(i => devices[i] && devices[i].available !== false && typeof devices[i].capabilitiesObj?.onoff?.value === 'boolean'), total = todo.length; let done = 0, tested = 0; progress(0, total);
   const worker = async () => { for (let id; (id = todo.shift());) {
-    const s = Date.now();
     try { // vlak voor het sturen opnieuw lezen, zodat een lamp die net bediend werd niet terugspringt
       const d = await limit(api.devices.getDevice({ id, $cache: false }), waitMs), value = d.capabilitiesObj?.onoff?.value;
       if (typeof value === 'boolean') { const s2 = Date.now(); await limit(api.devices.setCapabilityValue({ deviceId: id, capabilityId: 'onoff', value }), waitMs); tested++; const ms = Date.now() - s2; if (ms > slowMs) test.set(id, { level: 'let', text: 'Reageert traag (' + Math.round(ms / 1000) + ' s)' }); }
@@ -59,21 +58,21 @@ async function diagnose(api, cfg, { links = [], wifi = () => [], progress = () =
   await Promise.all([worker(), worker(), worker()]);
   for (const [id, r] of test) { const o = res.get(id); res.set(id, { level: r.level === 'fout' || o.level === 'fout' ? 'fout' : 'let', text: [r.text, o.text].filter(Boolean).join('. ') }); }
   const points = wifi(Object.values(devices)), isPoint = new Set(points.map(w => w.id));
-  for (const w of points) add('Wifi', w.name, checkWifi(w));
-  for (const d of Object.values(devices)) if (!isPoint.has(d.id)) add('Apparaat', d.name, res.get(d.id));
+  for (const w of points) add('Wifi', w.name, checkWifi(w), w.id);
+  for (const d of Object.values(devices)) if (!isPoint.has(d.id)) add('Apparaat', d.name, res.get(d.id), d.id);
   const named = ['lights', 'blinds', 'doors', 'switches', 'appliances', 'cars'].flatMap(k => Object.values(cfg[k]));
-  for (const x of named) if (!devices[x.id]) add('Apparaat', x.name, { level: 'fout', text: 'Staat op het dashboard, maar niet meer in Homey' });
+  for (const x of named) if (!devices[x.id]) add('Apparaat', x.name, { level: 'fout', text: 'Staat op het dashboard, maar niet meer in Homey' }, x.id);
 
   const down = new Set([...res].filter(([i, r]) => r.level === 'fout' && devices[i]).map(([i]) => i)), used = new Set([...Object.values(cfg.flows), ...Object.values(cfg.alarmFlows)]);
   const get = async (kind, what, f) => { try { return Object.values(await limit(f(), 20000)); } catch (e) { add(kind, what, { level: 'let', text: scope(e) ? 'Niet nagekeken: de Homey-sleutel mag dit niet bekijken' : 'Niet nagekeken: ' + line(e) }); return null; } };
   const [plain, adv, apps] = await Promise.all([get('Flow', 'Gewone flows', () => api.flow.getFlows({ $cache: false })), get('Flow', 'Advanced flows', () => api.flow.getAdvancedFlows({ $cache: false })), get('App', 'Homey-apps', () => api.apps.getApps({ $cache: false }))]);
-  for (const f of [...plain || [], ...adv || []]) add('Flow', f.name, checkFlow(f, { devices, down, used }));
+  for (const f of [...plain || [], ...adv || []]) add('Flow', f.name, checkFlow(f, { devices, down, used }), f.id);
   if (plain && adv) { const have = new Set([...plain, ...adv].map(f => f.id)); for (const [k, id] of [...Object.entries(cfg.flows), ...Object.entries(cfg.alarmFlows).map(([k, v]) => ['alarm ' + k, v])]) if (!have.has(id)) add('Flow', 'Knop ' + k, { level: 'fout', text: 'De flow achter deze knop bestaat niet meer' }); }
-  for (const a of apps || []) add('App', a.name, a.crashed || a.state === 'crashed' ? { level: 'fout', text: 'Gecrasht. Herstart de app in Homey' } : a.enabled === false ? { level: 'let', text: 'Staat uitgeschakeld' } : { level: 'ok', text: '' });
+  for (const a of apps || []) add('App', a.name, a.crashed || a.state === 'crashed' ? { level: 'fout', text: 'Gecrasht. Herstart de app in Homey' } : a.enabled === false ? { level: 'let', text: 'Staat uitgeschakeld' } : { level: 'ok', text: '' }, a.id || a.name);
   for (const [name, ok, text] of links) add('Koppeling', name, { level: ok ? 'ok' : 'let', text: ok ? '' : text });
 
   const values = Object.values(devices).reduce((n, d) => n + Object.keys(d.capabilitiesObj || {}).length, 0), rank = { fout: 0, let: 1, ok: 2 };
   items.sort((a, b) => rank[a.level] - rank[b.level] || a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, 'nl'));
-  return { at: Date.now(), values, tested, items };
+  return { at: Date.now(), lampTest, values, tested, items };
 }
 module.exports = { diagnose, checkWifi, checkDevice, checkFlow };
