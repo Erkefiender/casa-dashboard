@@ -10,7 +10,7 @@ Werkt met Home Assistant OS op een 64-bits systeem. Kijk bij Instellingen > Syst
 2. Installeer in Home Assistant bij Instellingen > Apps de app "Samba share", kies een gebruikersnaam en wachtwoord en start hem.
 3. Open op je computer de netwerkmap: Mac: Finder, Cmd+K, `smb://homeassistant.local`. Windows: `\\homeassistant.local` in de Verkenner.
 4. Zet in de map `share` een map `casa-dashboard` met daarin `huis.json` en, als je die gebruikt, `moestuinplan.json`. Voorbeelden staan in de map `voorbeeld`.
-5. Ga naar Instellingen > Apps > App store > menu rechtsboven > Repositories en voeg het adres van dit GitHub-project toe. Installeer daarna Casa dashboard. Dat duurt enkele minuten.
+5. Ga naar Instellingen > Apps > App store > menu rechtsboven > Repositories en voeg het adres van dit GitHub-project toe. Installeer daarna Casa dashboard. Dat duurt meestal een minuutje.
 6. Vul bij Configuratie alles in en sla op. Start de app.
 7. Bekijk het tabblad Logboek. Daar staat eerst een controle van je apparaten, flows, gordijnen, weer en camera's. Die leest alleen.
 8. Open op de iPad in Safari `http://homeassistant.local:8787` en typ je koppelsleutel. Daarna: Deel > Zet op beginscherm. Vraagt het icoon opnieuw om de sleutel, typ hem dan daar nog een keer.
