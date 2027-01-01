@@ -77,7 +77,7 @@ Voeg je Deco's in Homey toe met de app "TP-Link Deco". Het dashboard herkent ze 
 
 ## Diagnose
 
-Het tabblad Diagnose kijkt met een tik alle apparaten, flows, Homey-apps en koppelingen na en toont wat niet werkt, wat aandacht vraagt en wat in orde is. Elke lamp op het dashboard krijgt daarbij de stand die ze al heeft, om te zien of ze de opdracht aanneemt. Flows worden niet gestart, en alarm, sloten, gordijnen, verwarming en auto's niet bediend. Een lamp kan een opdracht aannemen zonder echt te reageren; dat ziet de diagnose niet. Om ook de Homey-apps na te kijken heeft de sleutel het recht nodig om apps te bekijken.
+Het tabblad Diagnose kijkt met een tik alle apparaten, flows, Homey-apps, koppelingen en wifipunten na en toont wat niet werkt, wat aandacht vraagt en wat in orde is. Elke lamp op het dashboard krijgt daarbij de stand die ze al heeft, om te zien of ze de opdracht aanneemt. Flows worden niet gestart, en alarm, sloten, gordijnen, verwarming en auto's niet bediend. Een lamp kan een opdracht aannemen zonder echt te reageren; dat ziet de diagnose niet. Om ook de Homey-apps na te kijken heeft de sleutel het recht nodig om apps te bekijken.
 
 ## Veiligheid
 

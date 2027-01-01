@@ -34,7 +34,7 @@ class House extends EventEmitter {
   async runDiagnose() {
     const old = this.diag; this.diag = { busy: true, done: 0, total: 0 }; this.changed();
     const links = [['Directe updates', !!this.direct, 'Standen komen om de 10 seconden binnen in plaats van meteen'], ['Weer', !!this.meteoAt && Date.now() - this.meteoAt < 3600000, 'Geen recente voorspelling'], ['Sonos-favorieten', this.favs.length > 0, 'Geen favorieten opgehaald'], ['Afvalkalender', !!this.notices.waste, 'Niet opgehaald'], ['Deurbel', this.bellOn !== undefined, 'Wordt niet gevolgd'], ...(this.agenda ? [['Agenda', !this.agendaNote, this.agendaNote]] : [])];
-    try { this.diag = { busy: false, ...await diagnose(this.api, this.cfg, { links, progress: (done, total) => { this.diag = { busy: true, done, total }; this.changed(); } }) }; }
+    try { this.diag = { busy: false, ...await diagnose(this.api, this.cfg, { links, wifi: l => wifi(l, (i, c) => l.find(d => d.id === i)?.capabilitiesObj?.[c]?.value ?? null), progress: (done, total) => { this.diag = { busy: true, done, total }; this.changed(); } }) }; }
     catch (e) { console.error('Diagnose:', e.message.split('\n')[0]); this.diag = { ...(old?.items ? old : {}), busy: false, error: 'De diagnose is niet gelukt. Homey gaf geen antwoord.' }; }
     this.changed();
   }

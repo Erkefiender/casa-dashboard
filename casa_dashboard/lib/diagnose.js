@@ -30,7 +30,17 @@ function checkFlow(f, { devices, down, used }) {
   return { level: 'ok', text: '' };
 }
 
-async function diagnose(api, cfg, { links = [], progress = () => {}, now = Date.now(), waitMs = 10000, slowMs = 4000 } = {}) {
+// Oordeel per wifipunt: het zwakste van de twee signalen telt.
+function checkWifi(w) {
+  if (!w.up) return { level: 'fout', text: 'Niet verbonden', signal: 'Weg' };
+  const s = [['5 GHz', w.s5], ['2,4 GHz', w.s2]].filter(x => x[1]), text = s.map(([b, v]) => b + ' ' + v.toLowerCase()).join(', ');
+  if (/hoofdpunt/.test(w.link || '')) return { level: 'ok', text: 'Hangt aan je modem', signal: 'Hoofdpunt' };
+  if (s.some(x => x[1] === 'Zwak')) return { level: 'let', text: text + '. Zet dit punt dichter bij een ander punt of sluit het aan met een kabel', signal: s.every(x => x[1] === 'Zwak') ? 'Zwak' : 'Matig' };
+  if (/kabel/.test(w.link || '')) return { level: 'ok', text: 'Verbonden met kabel', signal: 'Kabel' };
+  return s.length ? { level: 'ok', text, signal: s.every(x => x[1] === 'Sterk') ? 'Sterk' : 'Goed' } : { level: 'let', text: 'Geeft geen signaal door', signal: 'Onbekend' };
+}
+
+async function diagnose(api, cfg, { links = [], wifi = () => [], progress = () => {}, now = Date.now(), waitMs = 10000, slowMs = 4000 } = {}) {
   const items = [], add = (kind, name, r) => items.push({ kind, name: String(name || 'Zonder naam').slice(0, 80), ...r });
   const t0 = Date.now(), devices = await limit(api.devices.getDevices({ $cache: false }), 30000), took = Date.now() - t0;
   add('Koppeling', 'Homey', took > slowMs ? { level: 'let', text: 'Antwoordt traag (' + Math.round(took / 1000) + ' s)' } : { level: 'ok', text: '' });
@@ -48,7 +58,9 @@ async function diagnose(api, cfg, { links = [], progress = () => {}, now = Date.
   } };
   await Promise.all([worker(), worker(), worker()]);
   for (const [id, r] of test) { const o = res.get(id); res.set(id, { level: r.level === 'fout' || o.level === 'fout' ? 'fout' : 'let', text: [r.text, o.text].filter(Boolean).join('. ') }); }
-  for (const d of Object.values(devices)) add('Apparaat', d.name, res.get(d.id));
+  const points = wifi(Object.values(devices)), isPoint = new Set(points.map(w => w.id));
+  for (const w of points) add('Wifi', w.name, checkWifi(w));
+  for (const d of Object.values(devices)) if (!isPoint.has(d.id)) add('Apparaat', d.name, res.get(d.id));
   const named = ['lights', 'blinds', 'doors', 'switches', 'appliances', 'cars'].flatMap(k => Object.values(cfg[k]));
   for (const x of named) if (!devices[x.id]) add('Apparaat', x.name, { level: 'fout', text: 'Staat op het dashboard, maar niet meer in Homey' });
 
@@ -64,4 +76,4 @@ async function diagnose(api, cfg, { links = [], progress = () => {}, now = Date.
   items.sort((a, b) => rank[a.level] - rank[b.level] || a.kind.localeCompare(b.kind) || a.name.localeCompare(b.name, 'nl'));
   return { at: Date.now(), values, tested, items };
 }
-module.exports = { diagnose, checkDevice, checkFlow };
+module.exports = { diagnose, checkWifi, checkDevice, checkFlow };

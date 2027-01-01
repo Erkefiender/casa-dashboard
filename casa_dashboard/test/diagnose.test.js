@@ -1,9 +1,10 @@
 'use strict';
-const test = require('node:test'), assert = require('node:assert/strict'), cfg = require('../voorbeeld/huis.json'), { checkDevice } = require('../lib/diagnose');
+const test = require('node:test'), assert = require('node:assert/strict'), cfg = require('../voorbeeld/huis.json'), { checkDevice, checkWifi } = require('../lib/diagnose');
 const { House } = require('../lib/homey'), fake = require('./fake-homey')();
 const now = Date.now(), none = { now, tv: new Set() }, dev = (caps, x) => ({ id: 'a', name: 'A', available: true, capabilitiesObj: Object.fromEntries(Object.entries(caps).map(([k, value]) => [k, { value, lastUpdated: new Date(now - 6 * 864e5).toISOString() }])), ...x });
 test('een stille deur is in orde, een stille thermometer niet', () => { assert.equal(checkDevice(dev({ alarm_contact: false }), none).level, 'ok'); assert.match(checkDevice(dev({ measure_temperature: 19 }), none).text, /6 dagen/); });
 test('batterij, offline en tv', () => { assert.equal(checkDevice(dev({ alarm_contact: false, measure_battery: 9 }), none).level, 'let'); assert.equal(checkDevice(dev({ 'alarm_online.light': true }), none).level, 'fout'); const off = dev({ onoff: false }, { available: false }); assert.equal(checkDevice(off, none).level, 'fout'); assert.equal(checkDevice(off, { now, tv: new Set(['a']) }).level, 'let'); });
+test('wifipunt dat wegvalt is een storing', () => assert.equal(checkWifi({ up: false }).level, 'fout'));
 test('diagnose vindt storingen en verandert niets', async () => {
   const url = await new Promise(r => fake.server.listen(0, '127.0.0.1', () => r('http://127.0.0.1:' + fake.server.address().port))), h = new House(cfg, { address: url, token: 'tok', meteoUrl: url + '/meteo' });
   const L = Object.values(cfg.lights), dead = L[0].id, gone = L[1].id, before = () => JSON.stringify(Object.values(fake.devices).map(d => Object.entries(d.capabilitiesObj).map(([k, c]) => [k, c.value])));
@@ -16,4 +17,5 @@ test('diagnose vindt storingen en verandert niets', async () => {
   assert.equal(before(), was); assert.ok(fake.log.length > 0 && fake.log.every(l => l[1] === 'onoff')); assert.equal(d.tested, L.length - 2); assert.equal(fake.log.length, L.length - 2);
   assert.equal(d.items[0].level, 'fout'); assert.ok(d.items.some(x => x.level === 'fout' && /Lampentest mislukt/.test(x.text))); assert.equal(get('Kapot').level, 'fout'); assert.equal(get('Hangt af').level, 'let'); assert.equal(get('Verwijderd').level, 'fout'); assert.equal(get('Uit').level, 'let'); assert.match(get('Homey-apps').text, /sleutel mag dit niet/);
   fake.log.apps = { a: { id: 'a', name: 'Govee', crashed: true, enabled: true }, b: { id: 'b', name: 'Hue', enabled: true, state: 'running' } }; await h.runDiagnose(); assert.equal(h.diag.items.find(x => x.name === 'Govee').level, 'fout'); assert.equal(h.diag.items.find(x => x.name === 'Hue').level, 'ok');
+  const W = Object.fromEntries(h.diag.items.filter(x => x.kind === 'Wifi').map(x => [x.name, x])); assert.deepEqual(Object.keys(W).sort(), ['Garage', 'Kantoor', 'Tuin', 'Woonkamer']); assert.equal(W.Kantoor.level, 'let'); assert.equal(W.Kantoor.signal, 'Matig'); assert.match(W.Kantoor.text, /5 GHz zwak, 2,4 GHz goed/); assert.equal(W.Woonkamer.signal, 'Sterk'); assert.equal(W.Garage.signal, 'Hoofdpunt'); assert.ok(!h.diag.items.some(x => x.kind === 'Apparaat' && /living_room|office/.test(x.name)));
   h.stop(); fake.server.closeAllConnections(); fake.server.close(); });
