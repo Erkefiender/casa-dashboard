@@ -2,7 +2,7 @@
 // Verbinding met Homey: waarden ophalen, wijzigingen volgen en opdrachten uitvoeren.
 const { EventEmitter } = require('node:events');
 const HomeyAPI = require('homey-api/lib/HomeyAPI/HomeyAPI');
-const S = require('./state'), { explain } = require('./agenda'), { Notices } = require('./notices'), { wifi, isDeco } = require('./wifi'), { IDS } = require('./scenes'), { meteo, place } = require('./meteo');
+const S = require('./state'), { explain } = require('./agenda'), { Notices } = require('./notices'), { wifi, isDeco } = require('./wifi'), { IDS } = require('./scenes'), { meteo, place } = require('./meteo'), { diagnose } = require('./diagnose');
 
 class Refused extends Error {}
 const need = (ok, msg = 'Ongeldige opdracht') => { if (!ok) throw new Refused(msg); };
@@ -29,7 +29,15 @@ class House extends EventEmitter {
   }
   val(id, cap) { return this.values.get(id)?.[cap] ?? null; }
   wifi() { return wifi([...this.devices.values()], (i, c) => this.val(i, c)); }
-  state() { const decos = this.wifi(); return S.build(this.cfg, { val: (i, c) => this.val(i, c), has: (i, c) => !!this.devices.get(i)?.capabilitiesObj?.[c], ok: i => this.devices.has(i) && this.devices.get(i).available !== false, online: this.online, weather: this.weather, power: this.power, camStamp: this.camStamp, agenda: this.days, agendaNote: this.agendaNote, garden: this.garden?.data, scenes: this.scenes?.list() || [], notices: this.online ? this.notices.update({ val: (i, c) => this.val(i, c), batteries: this.batteries(), wifi: decos }) : [], wifi: decos, favorites: this.favs.map(({ id, name, image }) => ({ id: String(id), name, image: /^https:\/\//.test(image || '') ? image : '' })) }); }
+  state() { const decos = this.wifi(); return { diag: this.diag || null, ...S.build(this.cfg, { val: (i, c) => this.val(i, c), has: (i, c) => !!this.devices.get(i)?.capabilitiesObj?.[c], ok: i => this.devices.has(i) && this.devices.get(i).available !== false, online: this.online, weather: this.weather, power: this.power, camStamp: this.camStamp, agenda: this.days, agendaNote: this.agendaNote, garden: this.garden?.data, scenes: this.scenes?.list() || [], notices: this.online ? this.notices.update({ val: (i, c) => this.val(i, c), batteries: this.batteries(), wifi: decos }) : [], wifi: decos, favorites: this.favs.map(({ id, name, image }) => ({ id: String(id), name, image: /^https:\/\//.test(image || '') ? image : '' })) }) }; }
+  // Loopt op de achtergrond; de schermen volgen de voortgang via de gewone updates.
+  async runDiagnose() {
+    const old = this.diag; this.diag = { busy: true, done: 0, total: 0 }; this.changed();
+    const links = [['Directe updates', !!this.direct, 'Standen komen om de 10 seconden binnen in plaats van meteen'], ['Weer', !!this.meteoAt && Date.now() - this.meteoAt < 3600000, 'Geen recente voorspelling'], ['Sonos-favorieten', this.favs.length > 0, 'Geen favorieten opgehaald'], ['Afvalkalender', !!this.notices.waste, 'Niet opgehaald'], ['Deurbel', this.bellOn !== undefined, 'Wordt niet gevolgd'], ...(this.agenda ? [['Agenda', !this.agendaNote, this.agendaNote]] : [])];
+    try { this.diag = { busy: false, ...await diagnose(this.api, this.cfg, { links, progress: (done, total) => { this.diag = { busy: true, done, total }; this.changed(); } }) }; }
+    catch (e) { console.error('Diagnose:', e.message.split('\n')[0]); this.diag = { ...(old?.items ? old : {}), busy: false, error: 'De diagnose is niet gelukt. Homey gaf geen antwoord.' }; }
+    this.changed();
+  }
   changed() { if (this.pending) return; this.pending = setTimeout(() => { this.pending = null; this.emit('change'); }, 120); }
 
   async start() {
@@ -151,6 +159,7 @@ class House extends EventEmitter {
       case 'heat': { num(c.set, 15, 25); need(Number.isInteger(c.set)); await this.set(cfg.heating, 'target_temperature', c.set); break; }
       case 'sonos': { if (c.vol !== undefined) await this.set(cfg.sonos, 'volume_set', num(c.vol, 0, 100) / 100); else if (c.skip === 1 || c.skip === -1) await this.set(cfg.sonos, c.skip === 1 ? 'speaker_next' : 'speaker_prev', true); else { need(typeof c.playing === 'boolean'); await this.set(cfg.sonos, 'speaker_playing', c.playing); } break; }
       case 'dismiss': { need(typeof c.id === 'string' && c.id.length < 500); need(this.notices.update({ val: (i, k) => this.val(i, k), batteries: this.batteries() }).some(n => n.id === c.id && !n.urgent)); this.notices.dismiss(c.id); this.changed(); return; }
+      case 'diagnose': { need(!this.diag?.busy, 'De diagnose loopt al'); this.runDiagnose(); return; }
       case 'scene': { await this.scene(c); break; }
       case 'favorite': { need(typeof c.id === 'string'); await this.favorite(c.id); break; }
       case 'car': { const k = own(cfg.cars, c.id); need(k); if (c.lock === true) await this.set(k.id, 'locked', true); else { need(typeof c.climate === 'boolean'); await this.set(k.id, k.climate, c.climate); } break; }

@@ -6,7 +6,7 @@ Wanddashboard voor de iPad, met Homey als basis. Een klein servertje in huis pra
 
 Werkt met Home Assistant OS op een 64-bits systeem. Kijk bij Instellingen > Systeem > Reparaties > menu > Systeeminformatie: bij installatietype hoort "Home Assistant OS" te staan en bij architectuur "aarch64". Maak eerst een back-up.
 
-1. Maak een Homey-sleutel: my.homey.app > Instellingen > API-sleutels. Geef rechten om apparaten te bekijken en te bedienen, flows volledig (nodig om Sonos-favorieten te starten), en variabelen (logica), inzichten, locatie (voor het weer) en systeem te bekijken. Je ziet de sleutel maar een keer.
+1. Maak een Homey-sleutel: my.homey.app > Instellingen > API-sleutels. Geef rechten om apparaten te bekijken en te bedienen, flows volledig (nodig om Sonos-favorieten te starten), en variabelen (logica), inzichten, locatie (voor het weer), apps (voor de diagnose) en systeem te bekijken. Je ziet de sleutel maar een keer.
 2. Installeer in Home Assistant bij Instellingen > Apps de app "Samba share", kies een gebruikersnaam en wachtwoord en start hem.
 3. Open op je computer de netwerkmap: Mac: Finder, Cmd+K, `smb://homeassistant.local`. Windows: `\\homeassistant.local` in de Verkenner.
 4. Zet in de map `share` een map `casa-dashboard` met daarin `huis.json` en, als je die gebruikt, `moestuinplan.json`. Voorbeelden staan in de map `voorbeeld`.
@@ -74,6 +74,10 @@ Van december tot en met februari, en op andere dagen als het sneeuwt, valt er sn
 ## Wifi (TP-Link Deco)
 
 Voeg je Deco's in Homey toe met de app "TP-Link Deco". Het dashboard herkent ze vanzelf en toont dan het tabblad Wifi, met per punt het signaal en de verbonden toestellen. Valt een punt langer dan 5 minuten weg, dan verschijnt een melding. Het dashboard leest alleen.
+
+## Diagnose
+
+Het tabblad Diagnose kijkt met een tik alle apparaten, flows, Homey-apps en koppelingen na en toont wat niet werkt, wat aandacht vraagt en wat in orde is. Elke lamp op het dashboard krijgt daarbij de stand die ze al heeft, om te zien of ze de opdracht aanneemt. Flows worden niet gestart, en alarm, sloten, gordijnen, verwarming en auto's niet bediend. Een lamp kan een opdracht aannemen zonder echt te reageren; dat ziet de diagnose niet. Om ook de Homey-apps na te kijken heeft de sleutel het recht nodig om apps te bekijken.
 
 ## Veiligheid
 

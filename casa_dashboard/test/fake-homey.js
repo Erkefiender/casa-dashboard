@@ -28,7 +28,7 @@ module.exports = (cfg = example) => {
     if (p !== '/meteo' && q.headers.authorization !== 'Bearer tok') return json({ error: 'unauthorized' }, 401);
     if (p === '/api/manager/devices/device') return json(devices);
     let m = /^\/api\/manager\/devices\/device\/([^/]+)\/capability\/(.+)$/.exec(p);
-    if (m && q.method === 'PUT') { const { value } = JSON.parse(s), d = devices[m[1]]; if (!d?.capabilitiesObj[m[2]]) return json({ error: 'missing_capability' }, 404); d.capabilitiesObj[m[2]] = cap(value); log.push([d.name, m[2], value]); return json({}); }
+    if (m && q.method === 'PUT') { const { value } = JSON.parse(s), d = devices[m[1]]; if (log.dead?.has(m[1])) return json({ error: 'Timeout' }, 500); if (!d?.capabilitiesObj[m[2]]) return json({ error: 'missing_capability' }, 404); d.capabilitiesObj[m[2]] = cap(value); log.push([d.name, m[2], value]); return json({}); }
     m = /^\/api\/manager\/flow\/flow\/([^/]+)\/trigger$/.exec(p); if (m) { log.push(['flow', m[1]]); if (modes[m[1]]) devices[cfg.alarm].capabilitiesObj.homealarm_state = cap(modes[m[1]]); return json({}); }
     if (/\/flowcardaction\/homey:device:[^/]+\/homey:device:[^/]+:cloud_play_sonos_favorite\/autocomplete$/.test(p)) return json([{ id: '3', name: 'Afro <b>House</b>', description: 'Spotify', image: 'https://example.invalid/a.jpg?a=1&b=2' }, { id: '7', name: 'Einaudi Radio', description: 'Spotify', image: 'javascript:alert(1)' }]);
     if (/:cloud_play_sonos_favorite\/run$/.test(p) && q.method === 'POST') { if (log.noScope) return json({ error: 'Missing Scopes' }, 403); log.push(['favoriet', JSON.parse(s).args.favorite]); return json({}); }
@@ -36,6 +36,9 @@ module.exports = (cfg = example) => {
     if (p === '/api/manager/flowtoken/flowtoken') return json(Object.fromEntries(['today', 'tomorrow'].map(k => 'homey:app:com.trashchecker:trash_collection_token_' + k).map(id => [id, { id, type: 'string' }])));
     if (/^\/api\/manager\/flowtoken\/flowtoken\/.*\/value$/.test(p)) return json(/tomorrow/.test(p) ? 'Papier' : 'geen');
     if (p === '/api/manager/flow/flow') return json(flows);
+    if (p === '/api/manager/flow/advancedflow') return json(log.advanced || {});
+    if (p === '/api/manager/apps/app') return log.apps ? json(log.apps) : json({ error: 'Missing Scopes' }, 403);
+    m = /^\/api\/manager\/devices\/device\/([^/]+)$/.exec(p); if (m && q.method === 'GET') return devices[m[1]] ? json(devices[m[1]]) : json({ error: 'not_found' }, 404);
     if (p.startsWith('/api/manager/insights/log/')) return json({ values: Array.from({ length: 288 }, (_, i) => ({ t: new Date(Math.floor(Date.now() / 300000) * 300000 - (287 - i) * 300000).toISOString(), v: 300 + (i === 100 ? 4000 : i % 40) })) });
     if (p === '/api/manager/geolocation/option/location') return json({ value: { latitude: 51.23456, longitude: 3.45678 } });
     if (p === '/meteo') { const t0 = Math.floor(Date.now() / 3600000) * 3600, u = new URL(q.url, 'http://x').searchParams, day = t0 - (t0 + 3600) % 86400; log.push(['meteo', u.get('latitude'), u.get('longitude')]);
