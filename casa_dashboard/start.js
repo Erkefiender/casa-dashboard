@@ -2,7 +2,7 @@
 // Start binnen Home Assistant: leest het ingevulde formulier, controleert de verbinding (alleen lezen) en start dan de server.
 const fs = require('node:fs'), { spawn, spawnSync } = require('node:child_process');
 const file = process.env.OPTIONS_FILE || '/data/options.json', env = { ...process.env };
-if (fs.existsSync(file)) { const o = JSON.parse(fs.readFileSync(file, 'utf8')); Object.assign(env, { HOMEY_ADDRESS: String(o.homey_address || '').replace(/\/+$/, ''), HOMEY_TOKEN: String(o.homey_token || '').trim(), ALARM_PIN: String(o.alarm_pin ?? ''), ACCESS_KEY: String(o.access_key || ''), ICLOUD_USER: String(o.icloud_user || '').trim(), ICLOUD_PASSWORD: String(o.icloud_password || '').trim(), AGENDA_HIDE: String(o.agenda_hide || ''), PORT: '8787' }); }
+if (fs.existsSync(file)) { const o = JSON.parse(fs.readFileSync(file, 'utf8')); Object.assign(env, { HOMEY_ADDRESS: String(o.homey_address || '').replace(/\/+$/, ''), HOMEY_TOKEN: String(o.homey_token || '').trim(), ALARM_PIN: String(o.alarm_pin ?? ''), ACCESS_KEY: String(o.access_key || ''), ICLOUD_USER: String(o.icloud_user || '').trim(), ICLOUD_PASSWORD: String(o.icloud_password || '').trim(), AGENDA_HIDE: String(o.agenda_hide || ''), PRICE_POWER: String(o.price_power ?? ''), PRICE_INJECTION: String(o.price_injection ?? ''), PRICE_GAS: String(o.price_gas ?? ''), PRICE_PEAK: String(o.price_peak ?? ''), PORT: '8787' }); }
 (async () => {
 // Wacht rustig tot de huisgegevens op hun plek staan; herstarten is dan niet nodig.
 const { DIR, loadHouse } = require('./lib/house'); let told = '';

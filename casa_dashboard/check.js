@@ -20,5 +20,6 @@ const HomeyAPI = require('homey-api/lib/HomeyAPI/HomeyAPI'), cfg = require('./li
   if (process.env.ICLOUD_USER && process.env.ICLOUD_PASSWORD) { const { Agenda, explain } = require('./lib/agenda'), a = new Agenda({ user: process.env.ICLOUD_USER, password: process.env.ICLOUD_PASSWORD, hide: process.env.AGENDA_HIDE });
     await step('Agenda', async () => { try { const c = await a.calendars(), d = await a.load(); return c.map(x => x.name + (x.hidden ? ' (verborgen)' : '')).join(', ') + '; ' + d.reduce((n, x) => n + x.items.length, 0) + ' afspraken in 7 dagen'; } catch (e) { throw new Error(explain(e)); } }); }
   else console.log('      Agenda: nog niet ingevuld');
+  const pr = require('./lib/prices').describe(); if (pr) line(...pr); else console.log('      Prijzen: nog niet ingevuld');
   console.log(bad ? `\n${bad} aandachtspunten.` : '\nAlles in orde.'); process.exit(bad ? 1 : 0);
 })().catch(e => { console.error('Geen verbinding met Homey:', e.message); process.exit(1); });

@@ -13,8 +13,8 @@ const powerLog = (api, dev) => { const uri = 'homey:device:' + dev, get = id => 
 
 const favCard = dev => `homey:device:${dev}:cloud_play_sonos_favorite`;
 class House extends EventEmitter {
-  constructor(cfg, { address, token, pollMs = 30000, retryMs = 10000, bellMs = 2000, agenda = null, garden = null, scenes = null, health = new Health(), meteoUrl }) {
-    super(); Object.assign(this, { cfg, address, token, pollMs, retryMs, bellMs, garden, scenes, health, meteoUrl }); this.diag = health.data.last;
+  constructor(cfg, { address, token, pollMs = 30000, retryMs = 10000, bellMs = 2000, agenda = null, garden = null, scenes = null, health = new Health(), prices = {}, meteoUrl }) {
+    super(); Object.assign(this, { cfg, address, token, pollMs, retryMs, bellMs, garden, scenes, health, prices, meteoUrl }); this.diag = health.data.last;
     this.tvs = new Set(Object.values(cfg.switches).filter(s => s.icon === 'tv').map(s => s.id)); // een tv die uit staat is niet weggevallen
     this.notices = new Notices(cfg);
     this.agenda = agenda; this.days = []; this.favs = []; this.agendaNote = agenda ? 'Agenda wordt geladen' : '';
@@ -30,7 +30,7 @@ class House extends EventEmitter {
   }
   val(id, cap) { return this.values.get(id)?.[cap] ?? null; }
   wifi() { return wifi([...this.devices.values()], (i, c) => this.val(i, c)); }
-  state() { const decos = this.wifi(); return { diag: this.health.view(this.diag), ...S.build(this.cfg, { val: (i, c) => this.val(i, c), has: (i, c) => !!this.devices.get(i)?.capabilitiesObj?.[c], ok: i => this.devices.has(i) && this.devices.get(i).available !== false, online: this.online, weather: this.weather, power: this.power, camStamp: this.camStamp, agenda: this.days, agendaNote: this.agendaNote, garden: this.garden?.data, scenes: this.scenes?.list() || [], notices: this.online ? this.withDiag(this.notices.update({ val: (i, c) => this.val(i, c), batteries: this.batteries(), wifi: decos })) : [], wifi: decos, favorites: this.favs.map(({ id, name, image }) => ({ id: String(id), name, image: /^https:\/\//.test(image || '') ? image : '' })) }) }; }
+  state() { const decos = this.wifi(); return { diag: this.health.view(this.diag), ...S.build(this.cfg, { val: (i, c) => this.val(i, c), has: (i, c) => !!this.devices.get(i)?.capabilitiesObj?.[c], ok: i => this.devices.has(i) && this.devices.get(i).available !== false, online: this.online, prices: this.prices, weather: this.weather, power: this.power, camStamp: this.camStamp, agenda: this.days, agendaNote: this.agendaNote, garden: this.garden?.data, scenes: this.scenes?.list() || [], notices: this.online ? this.withDiag(this.notices.update({ val: (i, c) => this.val(i, c), batteries: this.batteries(), wifi: decos })) : [], wifi: decos, favorites: this.favs.map(({ id, name, image }) => ({ id: String(id), name, image: /^https:\/\//.test(image || '') ? image : '' })) }) }; }
   // Loopt op de achtergrond; de schermen volgen de voortgang via de gewone updates.
   withDiag(l) { const n = this.health.notice(); return n ? [...l.filter(x => x.urgent), n, ...l.filter(x => !x.urgent)] : l; }
   // De dagelijkse controle (auto) laat het scherm met rust en slaat de lampentest over.

@@ -20,5 +20,17 @@ configuration:
   agenda_hide:
     name: Agenda's verbergen
     description: Optioneel, namen gescheiden door komma's
+  price_power:
+    name: Prijs stroom per kWh
+    description: Optioneel, in euro en inclusief btw, bijvoorbeeld 0,35
+  price_injection:
+    name: Vergoeding injectie per kWh
+    description: Optioneel, in euro. Laat leeg als je die niet kent
+  price_gas:
+    name: Prijs gas per m³
+    description: Optioneel, in euro en inclusief btw. Dit is de prijs per kWh maal ongeveer 11,5
+  price_peak:
+    name: Capaciteitstarief per kW per jaar
+    description: Optioneel, in euro en inclusief btw
 network:
   8787/tcp: Dashboard voor de iPad

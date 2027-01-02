@@ -75,6 +75,14 @@ Van december tot en met februari, en op andere dagen als het sneeuwt, valt er sn
 
 Voeg je Deco's in Homey toe met de app "TP-Link Deco". Het dashboard herkent ze vanzelf en toont dan het tabblad Wifi, met per punt het signaal en de verbonden toestellen. Valt een punt langer dan 5 minuten weg, dan verschijnt een melding. Het dashboard leest alleen.
 
+## Energieprijzen
+
+Vul bij Configuration je prijzen in, in euro en inclusief btw, en het tabblad Energie toont onder elke waarde een geschat bedrag. Een komma of punt mag allebei, een leeg vak toont geen bedrag.
+
+- **Stroom:** de prijs per kWh. Op een voorschotfactuur met een verbruik deel je het totaal door het aantal kWh; dan zitten netkosten, vaste kosten en capaciteitstarief erin.
+- **Gas:** de prijs per m³. Staat je prijs per kWh op de factuur, doe die dan maal ongeveer 11,5.
+- **Kwartierpiek:** het capaciteitstarief per kW per jaar. Het dashboard toont wat de piek van de laatste 24 uur per maand zou kosten als dat je maandpiek is, met minstens 2,5 kW. De netbeheerder rekent met het gemiddelde van je laatste 12 maandpieken.
+
 ## Diagnose
 
 Het tabblad Diagnose kijkt met een tik alle apparaten, flows, Homey-apps, koppelingen en wifipunten na en toont wat niet werkt, wat aandacht vraagt en wat in orde is. Elke lamp op het dashboard krijgt daarbij de stand die ze al heeft, om te zien of ze de opdracht aanneemt. Flows worden niet gestart, en alarm, sloten, gordijnen, verwarming en auto's niet bediend. Een lamp kan een opdracht aannemen zonder echt te reageren; dat ziet de diagnose niet. Om ook de Homey-apps na te kijken heeft de sleutel het recht nodig om apps te bekijken.

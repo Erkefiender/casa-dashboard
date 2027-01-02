@@ -1,6 +1,6 @@
 name: Casa dashboard
 description: Dashboard voor iPad en telefoon met Homey als basis
-version: "0.12.1"
+version: "0.13.0"
 slug: casa_dashboard
 image: ghcr.io/erkefiender/casa-dashboard
 arch:
@@ -27,3 +27,7 @@ schema:
   icloud_user: str?
   icloud_password: password?
   agenda_hide: str?
+  price_power: str?
+  price_injection: str?
+  price_gas: str?
+  price_peak: str?
